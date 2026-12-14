@@ -76,7 +76,7 @@
     if (silent >= 1.5 && rem <= 3) {                          // the 3, 2, 1 shows over the last three seconds of the pause
       if (state !== 'ending') { state = 'ending'; big.dataset.state = 'ending'; big.classList.add('blink'); }
       var n = String(Math.ceil(rem));
-      if (count.textContent !== n) { count.textContent = n; Cues.tick(); }
+      if (count.textContent !== n) count.textContent = n;     // silent: a tick is heard by the microphone as a note and cancels the pause
     } else if (state === 'ending') {                          // she played again: cancel the countdown
       state = 'recording'; big.dataset.state = 'recording'; big.classList.remove('blink'); count.textContent = '';
     }

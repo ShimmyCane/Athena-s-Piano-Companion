@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   var h = PC.h, $ = function (id) { return document.getElementById(id); };
-  var NAMES = { record: 'Record', player: 'Listen', library: 'Library', browse: 'Browse', compose: 'Compose' };
-  var HREF = { record: 'record.html', player: 'player.html', library: 'library.html', browse: 'browse.html', compose: 'compose.html' };
+  var NAMES = { record: 'Record', player: 'Listen', library: 'Library', browse: 'Browse', compose: 'Compose', play: 'Play along' };
+  var HREF = { record: 'record.html', player: 'player.html', library: 'library.html', browse: 'browse.html', compose: 'compose.html', play: 'play.html' };
   async function paint() {
     var takes = Store.live(await Store.all('takes')), today = PC.sessionId(new Date());
     var mine = takes.filter(function (t) { return PC.sessionOf(t) === today; });

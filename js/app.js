@@ -2,7 +2,7 @@
 // No build step. Every page loads this first.
 (function () {
   'use strict';
-  var PC = window.PC = { version: '0.2.1' };
+  var PC = window.PC = { version: '0.3.0' };
 
   // ---- events
   var handlers = {};
@@ -27,6 +27,8 @@
     tailSec: 2,              // seconds of pause kept at the end of a take
     album: '',
     volume: 80,
+    keyh: 'tallest',         // play along: normal | tall | tallest key height
+    keyNames: 1,             // play along: show note names on the keys
     showErrors: 0
   };
   PC.settings = Object.assign({}, DEFAULTS);

@@ -36,3 +36,7 @@ Source: `pc_notes` (live). The seven notes from round 2 are built in 0.2.0 but s
 - [ ] **Silent wait, then silent 3-2-1** (note 12): after a gap of about 3 to 4 seconds of quiet, then a silent 3, 2, 1, then stop. This replaces the current rule (the countdown starts 2 seconds into a 5-second pause). Needs an answer on the number (convo v0.6 Q1).
 - [ ] **A live card while recording** (note 10): a card appears as soon as recording starts, with a growing picture of the sound and a running time; when it ends it shows "Saving..." for a moment, then settles into the normal take card. Needs an answer (Q2).
 - [ ] **A red line moving over the card while it plays** (note 11): the position marker on the card's picture during playback from the Record screen. Needs an answer on other pages (Q3).
+
+## Round 4 — play along (new page, version 0.3.0)
+
+- [x] **Play along** (`play.html`): an on-screen piano to tap or drag across with a finger or mouse, sound made in the page. Keys are tall (⚙️ → Keys: Normal, Tall, Tallest; default Tallest). Narrower / Wider changes how many keys show (1, 2, 3, 4 octaves or all 88), and Move slides the view. Optional microphone: the keys she plays on the piano light up, with the names listed under the keys. Built, headless-tested, not tried on the iPad.

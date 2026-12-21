@@ -1,7 +1,7 @@
 /* Play along: a waterfall above an on-screen piano with real key proportions. The range is a window onto all 88 keys. */
 body.alongPage { overflow: hidden; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0; }
 .alongPage .bar { flex: none; }
-.along { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(104px + env(safe-area-inset-bottom)); }
+.along { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(16px + env(safe-area-inset-bottom)); }
 
 .alongTools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .alongTools .btn { min-height: 52px; }
@@ -31,9 +31,13 @@ body.alongPage { overflow: hidden; height: 100vh; height: 100dvh; display: flex;
 .kbInner[data-labels="c"] .key.white[aria-label^="C"]:not([aria-label^="C#"]) .lbl { display: block; }
 .kbInner[data-labels="all"] .key.white .lbl { display: block; }
 
-body.alongPage .gear { bottom: max(16px, env(safe-area-inset-bottom)); }
+/* ⚙️ sits at the top right here, so the keys can run to the bottom of the screen */
+body.alongPage .gear { top: max(12px, env(safe-area-inset-top)); bottom: auto; right: max(16px, env(safe-area-inset-right)); width: 52px; height: 52px; font-size: 24px; }
+body.alongPage .bar .pill { margin-right: 66px; }
 
 @media (max-width: 560px) {
   .zoomLabel { min-width: 96px; font-size: 16px; }
   .alongTools .btn { font-size: 15px; padding: 0 12px; }
 }
+.moveRow span { white-space: nowrap; }
+#beatsLabel { min-width: 0; font-size: 16px; }

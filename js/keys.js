@@ -8,9 +8,10 @@
   var WHITES_TOTAL = 52;
   var ZOOMS = [7, 14, 21, 28, 52];                       // how many white keys are on screen: 1, 2, 3, 4 octaves, all
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  var PIANO_RATIO = 6.4;                                 // a white key is about 6.4 times as long as it is wide
-  var PX_PER_SEC = 110;                                  // the waterfall: how fast notes fall
+  var KEY_RATIO = 4.8;                                   // a white key is 6.4 times as long as it is wide, squashed 25%: 4.8
   var notesFall = [], wf = null;
+  // The waterfall shows a set number of beats (⚙️ tempo, slider on the page). It is one picture of that many beats.
+  function beatWindow() { return PC.settings.beatsShown * 60 / PC.settings.tempo; }   // seconds on screen
   function now() { return performance.now() / 1000; }
 
   function isBlack(m) { var p = m % 12; return p === 1 || p === 3 || p === 6 || p === 8 || p === 10; }
@@ -54,11 +55,11 @@
     mv.max = WHITES_TOTAL - n; mv.value = start; mv.disabled = n === WHITES_TOTAL;
     sizeKeys();
   }
-  // Piano proportions: the keys are as long as a real key is (about 6.4 times the width of one white key).
+  // Piano proportions, squashed 25%: the keys are KEY_RATIO times the width of one white key.
   // The waterfall takes the rest of the height above them.
   function sizeKeys() {
     var white = kb.clientWidth / count();
-    kb.style.height = Math.round(Math.max(120, Math.min(white * PIANO_RATIO, window.innerHeight * 0.7))) + 'px';
+    kb.style.height = Math.round(Math.max(90, Math.min(white * KEY_RATIO, window.innerHeight * 0.6))) + 'px';
   }
   // Change the width, keeping the middle of the view where it was.
   function setZoom(next) {
@@ -140,11 +141,12 @@
       wf.width = Math.round(cssW * dpr); wf.height = Math.round(cssH * dpr);
     }
     var g = wf.getContext('2d'), box = wf.getBoundingClientRect(), t = now();
+    var pps = cssH / beatWindow();                           // pixels per second: the whole picture is the beats shown
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, cssW, cssH);
     notesFall = notesFall.filter(function (b) {
       var end = b.t1 == null ? t : b.t1;
-      var top = Math.max(0, (t - end) * PX_PER_SEC), bottom = Math.min(cssH, (t - b.t0) * PX_PER_SEC);
+      var top = Math.max(0, (t - end) * pps), bottom = Math.min(cssH, (t - b.t0) * pps);
       if (top >= cssH) return false;                         // landed on the keys
       var el = keyEl(b.m); if (!el || bottom <= top) return true;
       var r = el.getBoundingClientRect(), x = r.left - box.left + 2, w = r.width - 4;
@@ -198,6 +200,8 @@
       { id: 'keys', icon: '🎹', title: 'Keys', open: true, build: function () { return [
         h('div', { 'class': 'hint', text: 'Whether the note names show on the keys, and how loud the sound is.' }),
         Chrome.check('keyNames', 'Note names on the keys', 'Names show on the C keys, and on every white key when two octaves or fewer are on screen'),
+        Chrome.range('tempo', 'Tempo', 40, 200, 5, ' BPM'),
+        h('div', { 'class': 'hint', text: 'The waterfall shows the beats set on the page (4 to 16). The tempo sets how fast a beat is.' }),
         Chrome.range('volume', 'Sound volume', 10, 100, 5, '%')
       ]; } }
     ] });
@@ -207,14 +211,19 @@
     $('zNarrow').addEventListener('click', function () { setZoom(zoom - 1); });
     $('zWide').addEventListener('click', function () { setZoom(zoom + 1); });
     $('move').addEventListener('input', function () { start = Number(this.value); layout(); });
+    var beats = $('beats');
+    function paintBeats() { beats.value = PC.settings.beatsShown; $('beatsLabel').textContent = PC.settings.beatsShown + (PC.settings.beatsShown === 1 ? ' beat' : ' beats'); }
+    beats.addEventListener('input', function () { PC.set('beatsShown', Number(beats.value)); paintBeats(); });
+    paintBeats();
     mic.addEventListener('click', toggleMic);
     PC.on('pitch', function (o) { if (micOn && o && o.midi != null) hearNote(o.midi); });
     PC.on('setting', function (key) {
       if (key === 'keyNames') layout();
+      if (key === 'beatsShown') paintBeats();
     });
     window.addEventListener('resize', layout);
     requestAnimationFrame(drawWaterfall);
     setHeardText();
-    window.Along = { bars: function () { return notesFall.length; }, keyH: function () { return kb.getBoundingClientRect().height; }, zoom: function () { return count(); }, start: function () { return start; }, noteOn: noteOn, noteOff: noteOff, held: function () { return Object.keys(voices).map(Number); } };
+    window.Along = { bars: function () { return notesFall.length; }, pps: function () { return wf.clientHeight / beatWindow(); }, keyH: function () { return kb.getBoundingClientRect().height; }, zoom: function () { return count(); }, start: function () { return start; }, noteOn: noteOn, noteOff: noteOff, held: function () { return Object.keys(voices).map(Number); } };
   });
 })();

@@ -207,10 +207,20 @@
     });
   }
 
+  // The controls sit in the ⚙️ panel, or above the waterfall when "Show on the main screen" is on.
+  function placeControls() {
+    var tools = $('tools');
+    (PC.settings.showControls ? $('toolsSlot') : $('controlsHome')).appendChild(tools);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     inner = $('kbInner'); kb = $('kb'); mic = $('mic'); wf = $('wf');
     Chrome.init({ page: 'play', desc: 'Play the keys with a finger or mouse. Turn the microphone on to see what you play on the piano.', sections: [
-      { id: 'keys', icon: '🎹', title: 'Keys', open: true, build: function () { return [
+      { id: 'controls', icon: '🎛️', title: 'Keys on screen and the microphone', open: true, build: function () { return [
+        Chrome.check('showControls', 'Show on the main screen', 'Puts these controls above the waterfall. The waterfall gets shorter to make room.'),
+        h('div', { id: 'controlsHome' })
+      ]; } },
+      { id: 'keys', icon: '🎹', title: 'Keys', open: false, build: function () { return [
         h('div', { 'class': 'hint', text: 'Whether the note names show on the keys, and how loud the sound is.' }),
         Chrome.check('measureLines', 'Measure lines', 'Light lines every 4 beats in the waterfall, with the measure number'),
         Chrome.check('keyNames', 'Note names on the keys', 'Names show on the C keys, and on every white key when two octaves or fewer are on screen'),
@@ -219,6 +229,7 @@
         Chrome.range('volume', 'Sound volume', 10, 100, 5, '%')
       ]; } }
     ] });
+    placeControls();
     build();
     start = WHITE.indexOf(60) - Math.floor(count() / 2);     // open on the middle C octave
     layout(); wireKeys();
@@ -232,6 +243,7 @@
     mic.addEventListener('click', toggleMic);
     PC.on('pitch', function (o) { if (micOn && o && o.midi != null) hearNote(o.midi); });
     PC.on('setting', function (key) {
+      if (key === 'showControls') placeControls();
       if (key === 'keyNames') layout();
       if (key === 'beatsShown') paintBeats();
     });

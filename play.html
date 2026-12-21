@@ -16,18 +16,20 @@
   <h1>🎼 Play along</h1>
   <button class="pill" id="pill" type="button">💾 this device</button>
 </header>
-<main class="along">
-  <div class="alongTools">
-    <div class="zoom" role="group" aria-label="How many keys are on screen">
-      <button class="btn" id="zNarrow" type="button" aria-label="Narrower: fewer keys on screen">− Narrower</button>
-      <span id="zLabel" class="zoomLabel" aria-live="polite">2 octaves</span>
-      <button class="btn" id="zWide" type="button" aria-label="Wider: more keys on screen">+ Wider</button>
-    </div>
-    <label class="moveRow"><span>Move</span><input type="range" id="move" min="0" max="45" value="0" step="1" aria-label="Move the keys left or right"></label>
-    <label class="moveRow"><span>Beats</span><input type="range" id="beats" min="4" max="16" step="1" value="4" aria-label="Beats on the waterfall"><span id="beatsLabel" class="zoomLabel">4 beats</span></label>
-    <button class="btn" id="mic" type="button" aria-pressed="false">🎤 Show what the microphone hears</button>
+<!-- The controls live here; keys.js moves them into the ⚙️ panel, or above the waterfall when "Show on the main screen" is on. -->
+<div class="alongTools" id="tools">
+  <div class="zoom" role="group" aria-label="How many keys are on screen">
+    <button class="btn" id="zNarrow" type="button" aria-label="Narrower: fewer keys on screen">− Narrower</button>
+    <span id="zLabel" class="zoomLabel" aria-live="polite">3½ octaves</span>
+    <button class="btn" id="zWide" type="button" aria-label="Wider: more keys on screen">+ Wider</button>
   </div>
+  <label class="moveRow"><span>Move</span><input type="range" id="move" min="0" max="45" value="0" step="1" aria-label="Move the keys left or right"></label>
+  <label class="moveRow"><span>Beats</span><input type="range" id="beats" min="4" max="16" step="1" value="4" aria-label="Beats on the waterfall"><span id="beatsLabel" class="zoomLabel">4 beats</span></label>
+  <button class="btn" id="mic" type="button" aria-pressed="false">🎤 Show what the microphone hears</button>
   <p class="hint" id="heard">Play a key on the piano and it lights up here.</p>
+</div>
+<main class="along">
+  <div id="toolsSlot"></div>
   <canvas class="wf" id="wf" aria-hidden="true"></canvas>
   <div class="kb" id="kb"><div class="kbInner" id="kbInner"></div></div>
 </main>

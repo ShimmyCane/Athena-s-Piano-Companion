@@ -31,6 +31,7 @@
     beatsShown: 4,           // play along: beats on the waterfall (4 to 16)
     tempo: 100,              // play along: beats per minute, for the waterfall
     measureLines: 1,         // play along: light lines every measure of 4 beats, numbered
+    showControls: 0,         // play along: the controls above the waterfall (0 = only in ⚙️)
     showErrors: 0
   };
   PC.settings = Object.assign({}, DEFAULTS);

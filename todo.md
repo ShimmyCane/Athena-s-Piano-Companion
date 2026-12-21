@@ -39,4 +39,4 @@ Source: `pc_notes` (live). The seven notes from round 2 are built in 0.2.0 but s
 
 ## Round 4 — play along (new page, version 0.3.0)
 
-- [x] **Play along** (`play.html`): an on-screen piano to tap or drag across with a finger or mouse, sound made in the page. Keys are tall (⚙️ → Keys: Normal, Tall, Tallest; default Tallest). Narrower / Wider changes how many keys show (1, 2, 3, 4 octaves or all 88), and Move slides the view. Optional microphone: the keys she plays on the piano light up, with the names listed under the keys. Built, headless-tested, not tried on the iPad.
+- [x] **Play along** (`play.html`): an on-screen piano to tap or drag across with a finger or mouse, sound made in the page. Keys have piano proportions (about 6.4 times as long as one white key is wide), and a waterfall above them shows each note falling onto its key. Narrower / Wider changes how many keys show (1, 2, 3, 4 octaves or all 88), and Move slides the view. Optional microphone: the keys she plays on the piano light up, with the names listed under the keys. Built, headless-tested, not tried on the iPad.

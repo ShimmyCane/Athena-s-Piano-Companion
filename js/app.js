@@ -27,7 +27,6 @@
     tailSec: 2,              // seconds of pause kept at the end of a take
     album: '',
     volume: 80,
-    keyh: 'tallest',         // play along: normal | tall | tallest key height
     keyNames: 1,             // play along: show note names on the keys
     showErrors: 0
   };

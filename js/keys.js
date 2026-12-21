@@ -8,7 +8,10 @@
   var WHITES_TOTAL = 52;
   var ZOOMS = [7, 14, 21, 28, 52];                       // how many white keys are on screen: 1, 2, 3, 4 octaves, all
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  var KEYH = { normal: 'normal', tall: 'tall', tallest: 'tallest' };
+  var PIANO_RATIO = 6.4;                                 // a white key is about 6.4 times as long as it is wide
+  var PX_PER_SEC = 110;                                  // the waterfall: how fast notes fall
+  var notesFall = [], wf = null;
+  function now() { return performance.now() / 1000; }
 
   function isBlack(m) { var p = m % 12; return p === 1 || p === 3 || p === 6 || p === 8 || p === 10; }
   function nameOf(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
@@ -49,6 +52,13 @@
     $('zWide').disabled = zoom === ZOOMS.length - 1;
     var mv = $('move');
     mv.max = WHITES_TOTAL - n; mv.value = start; mv.disabled = n === WHITES_TOTAL;
+    sizeKeys();
+  }
+  // Piano proportions: the keys are as long as a real key is (about 6.4 times the width of one white key).
+  // The waterfall takes the rest of the height above them.
+  function sizeKeys() {
+    var white = kb.clientWidth / count();
+    kb.style.height = Math.round(Math.max(120, Math.min(white * PIANO_RATIO, window.innerHeight * 0.7))) + 'px';
   }
   // Change the width, keeping the middle of the view where it was.
   function setZoom(next) {
@@ -74,7 +84,7 @@
       o.connect(g); g.connect(out); o.start(t); o.stop(t + 3.05);
       return o;
     });
-    voices[m] = { out: out, oscs: oscs };
+    voices[m] = { out: out, oscs: oscs, bar: addBar(m, 'key', null) };
     var el = keyEl(m); if (el) el.classList.add('down');
   }
   function noteOff(m) {
@@ -83,6 +93,7 @@
     v.out.gain.cancelScheduledValues(t);
     v.out.gain.setTargetAtTime(0.0001, t, 0.06);             // key let go: the sound dies away quickly
     v.oscs.forEach(function (o) { try { o.stop(t + 0.4); } catch (e) { /* already stopped */ } });
+    if (v.bar) v.bar.t1 = now();                             // let go: the note starts to fall
     delete voices[m];
     var el = keyEl(m); if (el) el.classList.remove('down');
   }
@@ -113,6 +124,38 @@
     kb.addEventListener('lostpointercapture', end);
   }
 
+  // ---- the waterfall: each note starts at the top of the picture and grows while it is held. When it lets go,
+  // the note falls down onto its key and disappears into the keys. Microphone notes last a short moment.
+  function addBar(m, src, len) {
+    var bar = { m: m, src: src, t0: now(), t1: len ? now() + len : null };
+    notesFall.push(bar);
+    if (notesFall.length > 300) notesFall.shift();
+    return bar;
+  }
+  function drawWaterfall() {
+    requestAnimationFrame(drawWaterfall);
+    if (!wf) return;
+    var cssW = wf.clientWidth, cssH = wf.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (wf.width !== Math.round(cssW * dpr) || wf.height !== Math.round(cssH * dpr)) {
+      wf.width = Math.round(cssW * dpr); wf.height = Math.round(cssH * dpr);
+    }
+    var g = wf.getContext('2d'), box = wf.getBoundingClientRect(), t = now();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, cssW, cssH);
+    notesFall = notesFall.filter(function (b) {
+      var end = b.t1 == null ? t : b.t1;
+      var top = Math.max(0, (t - end) * PX_PER_SEC), bottom = Math.min(cssH, (t - b.t0) * PX_PER_SEC);
+      if (top >= cssH) return false;                         // landed on the keys
+      var el = keyEl(b.m); if (!el || bottom <= top) return true;
+      var r = el.getBoundingClientRect(), x = r.left - box.left + 2, w = r.width - 4;
+      g.fillStyle = b.src === 'mic' ? '#7fd6a6' : '#ff9e8a';
+      g.fillRect(x, top, w, bottom - top);
+      return true;
+    });
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.fillRect(0, cssH - 2, cssW, 2);
+  }
+
   // ---- the microphone: the keys she plays on the real piano light up for a moment, and the words under the keys list them
   function lightHeard(m) {
     var el = keyEl(m); if (!el) return;
@@ -125,7 +168,7 @@
   }
   function hearNote(m) {
     if (m < LOW || m > HIGH) return;
-    lightHeard(m);
+    lightHeard(m); addBar(m, 'mic', 0.35);
     heardList.push(nameOf(m)); if (heardList.length > 6) heardList.shift();
     setHeardText();
   }
@@ -150,16 +193,14 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    inner = $('kbInner'); kb = $('kb'); mic = $('mic');
+    inner = $('kbInner'); kb = $('kb'); mic = $('mic'); wf = $('wf');
     Chrome.init({ page: 'play', desc: 'Play the keys with a finger or mouse. Turn the microphone on to see what you play on the piano.', sections: [
       { id: 'keys', icon: '🎹', title: 'Keys', open: true, build: function () { return [
-        h('div', { 'class': 'hint', text: 'How tall the keys are, and whether their names show.' }),
-        Chrome.seg('keyh', [{ v: 'normal', label: 'Normal' }, { v: 'tall', label: 'Tall' }, { v: 'tallest', label: 'Tallest' }], 'grid2'),
+        h('div', { 'class': 'hint', text: 'Whether the note names show on the keys, and how loud the sound is.' }),
         Chrome.check('keyNames', 'Note names on the keys', 'Names show on the C keys, and on every white key when two octaves or fewer are on screen'),
         Chrome.range('volume', 'Sound volume', 10, 100, 5, '%')
       ]; } }
     ] });
-    document.body.dataset.keyh = PC.settings.keyh || KEYH.tallest;
     build();
     start = WHITE.indexOf(60) - Math.floor(count() / 2);     // open on the middle C octave
     layout(); wireKeys();
@@ -169,10 +210,11 @@
     mic.addEventListener('click', toggleMic);
     PC.on('pitch', function (o) { if (micOn && o && o.midi != null) hearNote(o.midi); });
     PC.on('setting', function (key) {
-      if (key === 'keyh') document.body.dataset.keyh = PC.settings.keyh;
       if (key === 'keyNames') layout();
     });
+    window.addEventListener('resize', layout);
+    requestAnimationFrame(drawWaterfall);
     setHeardText();
-    window.Along = { zoom: function () { return count(); }, start: function () { return start; }, noteOn: noteOn, noteOff: noteOff, held: function () { return Object.keys(voices).map(Number); } };
+    window.Along = { bars: function () { return notesFall.length; }, keyH: function () { return kb.getBoundingClientRect().height; }, zoom: function () { return count(); }, start: function () { return start; }, noteOn: noteOn, noteOff: noteOff, held: function () { return Object.keys(voices).map(Number); } };
   });
 })();

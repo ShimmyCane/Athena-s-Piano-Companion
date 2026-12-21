@@ -4,6 +4,8 @@ Purpose: a hands-free companion for free piano play. It listens, starts a take o
 
 Track: A. Family play
 
+Athena's Musical Companion (this repo, live at the same Pages address): the piano pages at the root, and the Sing along app in `sing/` (its own CLAUDE.md, schematic, convo, research, archive, `sing/ai/` notes, `sing/supabase/` SQL, table prefix `sg_`). The Sing along app was merged here from `ShimmyCane/Index` (`03 Projects/Athena's Sing Along`) and keeps its own version number.
+
 - Design: `schematic.md` · Q&A history: `convo/` (never compact; start a new version instead)
 - AI notes: `04 AI/Athena's Piano Companion/brief.md` and `lessons.md`
 - Shared conventions: root `CLAUDE.md` (public repo, privacy)

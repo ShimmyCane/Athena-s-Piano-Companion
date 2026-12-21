@@ -2,7 +2,7 @@
 // No build step. Every page loads this first.
 (function () {
   'use strict';
-  var PC = window.PC = { version: '0.3.1' };
+  var PC = window.PC = { version: '0.4.0' };
 
   // ---- events
   var handlers = {};

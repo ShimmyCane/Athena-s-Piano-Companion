@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Athena's play along</title>
+<link rel="stylesheet" href="css/play.css?v=0.1.26">
+</head>
+<body>
+<canvas id="rain" aria-label="Falling notes"></canvas>
+
+<div class="title">🌧️ Athena's play along</div>
+
+<div class="controls">
+  <button id="listen" class="btn big" type="button">▶ Listen</button>
+  <button id="sing" class="btn big sing" type="button">🎤 Sing</button>
+  <button id="watch" class="btn" type="button">👀 Watch</button>
+  <button id="takeBtn" class="btn" type="button" disabled>👀 Watch my take</button>
+  <button id="replay" class="btn" type="button" disabled>↻ Replay</button>
+  <button id="freeBtn" class="btn" type="button">🎹 Free</button>
+  <button id="stop" class="btn" type="button">⏹ Stop</button>
+</div>
+
+<div id="msg" class="msg" aria-live="polite" hidden></div>
+<div id="timer" class="timer" aria-live="off" hidden>0.0 s</div>
+
+<button id="gear" class="gear" type="button" aria-label="Settings">
+  <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#2f2d3d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="24" r="7"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.3 4.3M33.8 33.8l4.3 4.3M9.9 38.1l4.3-4.3M33.8 14.2l4.3-4.3"/></g></svg>
+</button>
+
+<aside id="drawer" class="drawer" aria-hidden="true" hidden>
+  <header class="drawerHead">
+    <span class="drawerTitle">Settings</span>
+    <button id="close" class="btn icon" type="button" aria-label="Close">✖</button>
+  </header>
+
+  <section class="panel">
+    <div class="panelHead"><span>🎵</span><span>Songs</span></div>
+    <div class="panelBody">
+      <div id="songs"></div>
+      <label class="btn wide" style="margin-top:10px">📂 Load a file of notes <input id="pick" type="file" accept=".json,application/json" hidden></label>
+      <p class="hint">A file is a list of notes: [[midi 36 to 96, start in beats, length in beats], ...]. It stays on this device.</p>
+      <div class="row"><button class="btn wide" id="forget" type="button" hidden>Forget my file</button></div>
+      <div class="row"><button class="btn wide" id="saveTune" type="button">💾 Save this tune</button></div>
+      <div class="row"><button class="btn wide" id="saveRun" type="button" disabled>💾 Save my sung run</button></div>
+      <p class="hint">After a Sing run: the notes, her pitch track and your hits, as a file with no audio. Load it, then Replay.</p>
+      <div class="row"><button class="btn wide" id="exportMidi" type="button">🎼 Export MIDI</button></div>
+      <p class="hint">Export MIDI downloads the tune or your free play as a .mid file (a Standard MIDI File, for a music app or a synth). The .athena.json save keeps the exact timing for this page.</p>
+      <p class="hint">Free play: press Free play, play the piano, then press Stop. What the mic heard is kept as "My free play" (in memory, until you reload). Listen replays it; Sing lets you sing against it.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🎹</span><span>MIDI keyboard</span></div>
+    <div class="panelBody">
+      <p class="hint" id="midiState">Not checked yet.</p>
+      <div class="row"><button class="btn wide" id="midiCheck" type="button">🔌 Check for MIDI device</button></div>
+      <label class="row"><span>MIDI device</span><select id="midiDevice" class="field"></select></label>
+      <label class="row"><span>Watch in</span><select id="watchStyle" class="field"><option value="rain">Falling notes</option><option value="orbit">Orbit</option><option value="ribbon">Ribbon</option><option value="bloom">Bloom</option></select></label>
+      <label class="row check"><input type="checkbox" id="lyrics"><span>Show the words</span></label>
+      <label class="row"><span id="delayVal">Keyboard delay</span><input type="range" id="delay" min="-100" max="400" step="10"></label>
+      <div class="row"><button class="btn wide" id="tapTest" type="button">🥁 Tap test (8 beats)</button></div>
+      <div class="row"><button class="btn wide" id="tapHit" type="button">Tap here</button></div>
+      <p class="hint">The tap test sets the delay: tap, or press a key, on each of eight beats. It measures the lag of the keyboard and its cable.</p>
+      <label class="row check"><input type="checkbox" id="useMidi"><span>Use MIDI input instead of the mic</span></label>
+      <label class="row check"><input type="checkbox" id="outMidi"><span>Output: MIDI to a synth (off = sound here)</span></label>
+      <label class="row"><span>Audio output</span><select id="audioOut" class="field"><option value="">This device (default)</option></select></label>
+      <p class="hint" id="audioOutHint"></p>
+      <p class="hint">Test device, with no keyboard: press these keys (and the pedal, a toggle), or play a MIDI file.</p>
+      <div class="row vkeys"><button class="btn vkey" data-note="60" type="button">C</button><button class="btn vkey" data-note="62" type="button">D</button><button class="btn vkey" data-note="64" type="button">E</button><button class="btn vkey" data-note="65" type="button">F</button><button class="btn vkey" data-note="67" type="button">G</button><button class="btn vkey" data-note="69" type="button">A</button><button class="btn vkey" data-note="71" type="button">B</button><button class="btn vkey" data-note="72" type="button">C</button><button id="pedalTest" class="btn vkey" type="button">🦶 Pedal</button></div>
+      <label class="btn wide">📂 Play a MIDI file as a keyboard <input id="midiFile" type="file" accept=".mid,.midi" hidden></label>
+      <div class="row"><button class="btn wide" id="stopFile" type="button">■ Stop the file</button></div>
+      <p class="hint">Plug the keyboard in with the adapter, then press Check. iPhone and iPad Safari cannot read MIDI; the Web MIDI Browser app can.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🎹</span><span>Piano and notes</span></div>
+    <div class="panelBody">
+      <label class="row check"><input type="checkbox" id="chords"><span>Chords (several notes at once)</span></label>
+      <p class="hint">Off: one note at a time.</p>
+      <label class="row"><span>Free play length</span><select id="freeLen" class="field"><option value="300">5 minutes</option><option value="900">15 minutes</option></select></label>
+      <div class="row"><button class="btn wide" id="playPiano" type="button" disabled>▶ Play my piano</button></div>
+      <div class="row"><button class="btn wide" id="playWithPiano" type="button" disabled>🎤 Play with it</button></div>
+      <p class="hint">After a free play, these play it back, or let you sing along with it.</p>
+    </div>
+  </section>
+
+  <section class="panel" data-closed>
+    <div class="panelHead"><span>🎹</span><span>Piano duet</span></div>
+    <div class="panelBody">
+      <label class="row check"><input type="checkbox" id="duet"><span>Piano duet (the piano plays chords under the tune)</span></label>
+      <p class="hint">Off by default. On: each note gets a major chord one octave lower, in Listen, Sing and Watch. Free play and replays are not changed.</p>
+      <p class="hint">Use headphones when you sing, so the piano is not picked up by the microphone.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🥁</span><span>Tempo</span></div>
+    <div class="panelBody">
+      <label class="row"><span>Speed</span><input type="range" id="bpm" min="50" max="140" step="5"></label>
+      <p class="hint" id="bpmVal"></p>
+      <p class="hint">Slower or faster: the tones, the count and the rain all follow it.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🔊</span><span>Sound</span></div>
+    <div class="panelBody">
+      <label class="row"><span>Mic sensitivity</span><input type="range" id="sens" min="1" max="10" step="1"></label>
+      <p class="hint" id="sensVal"></p>
+      <p class="hint">Higher hears quieter sounds, such as a piano across the room. If it hears background noise, turn it down.</p>
+      <label class="row check"><input type="checkbox" id="guide"><span>Hear the tones while I sing</span></label>
+      <p class="hint">Use headphones for this, or the tones can be heard by the microphone.</p>
+      <label class="row check"><input type="checkbox" id="watchSound"><span>Hear her voice when I watch my take</span></label>
+      <label class="row"><span>Volume</span><input type="range" id="vol" min="10" max="100" step="5"></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🏷️</span><span>This version</span></div>
+    <div class="panelBody">
+      <p class="hint">Version <span id="ver"></span></p>
+      <div class="row"><button class="btn wide" id="showErr" type="button"></button></div>
+      <div id="errs" class="hint"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panelHead"><span>💬</span><span>Notes for improvement</span></div>
+    <div class="panelBody">
+      <p class="hint" id="pfState">Notes are saved on this device. Sign in to send them to the family database.</p>
+      <div id="pfForm">
+        <input class="field" id="pfEmail" type="email" placeholder="Family sign-in email" autocomplete="username">
+        <input class="field" id="pfPass" type="password" placeholder="Password" autocomplete="current-password">
+        <div class="row"><button class="btn wide" id="pfIn" type="button">Sign in</button></div>
+      </div>
+      <div class="row"><button class="btn wide" id="pfOut" type="button" hidden>Sign out</button></div>
+      <textarea class="field" id="pfText" rows="3" placeholder="What should change?"></textarea>
+      <div class="row"><button class="btn wide" id="pfSave" type="button">Save note</button></div>
+      <p class="hint" id="pfNoteState"></p>
+    </div>
+  </section>
+</aside>
+
+<script src="js/tunes.js?v=0.1.26"></script>
+<script src="js/family.js?v=0.1.26"></script>
+<script src="js/smf.js?v=0.1.26"></script>
+<script src="js/smfwrite.js?v=0.1.26"></script>
+<script src="js/chord.js?v=0.1.26"></script>
+<script src="js/take.js?v=0.1.26"></script>
+<script src="js/sustain.js?v=0.1.26"></script>
+<script src="js/voice.js?v=0.1.26"></script>
+<script src="js/midi.js?v=0.1.26"></script>
+<script src="js/duet.js?v=0.1.26"></script>
+<script src="js/savefile.js?v=0.1.26"></script>
+<script src="js/rain.js?v=0.1.26"></script>
+</body>
+</html>

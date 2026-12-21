@@ -1,0 +1,89 @@
+/* Rhythm Sticks' look: vanilla page, ink outlines, offset shadows, big pastel buttons, sun-yellow panel heads. */
+:root { --ink: #2f2d3d; --paper: #fffdf7; --vanilla: #fff3d6; --peach: #ffd0b5; --mint: #c6ecd9; --sage: #cfe3c3;
+  --coral: #ff9e8a; --sun: #ffe08a; --sky: #bfe3f5; --lilac: #dcc9f0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--vanilla); color: var(--ink);
+  font-family: "Quicksand", ui-rounded, "Avenir Next", system-ui, sans-serif; overscroll-behavior: none; }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.title { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top));
+  font: 700 22px/1.1 "Quicksand", system-ui, sans-serif; z-index: 5; pointer-events: none; }
+
+.controls { position: fixed; left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 14px; z-index: 5; }
+
+.btn { min-height: 52px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 16px; background: var(--peach);
+  box-shadow: 0 4px 0 var(--ink); font-weight: 700; font-size: 17px; font-family: inherit; color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; touch-action: manipulation; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn.big { min-width: 130px; min-height: 68px; font-size: 20px; background: var(--mint); }
+.btn.rec { background: var(--coral); }
+.btn.on { background: var(--sun); transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn.icon { width: 52px; padding: 0; background: var(--coral); }
+.btn.wide { width: 100%; margin: 6px 0; }
+.btn small { font-weight: 600; font-size: 12px; opacity: .7; }
+
+.msg { position: fixed; left: max(16px, env(safe-area-inset-left)); right: 100px; bottom: max(16px, env(safe-area-inset-bottom));
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink);
+  padding: 8px 12px; font-weight: 600; font-size: 16px; z-index: 6; }
+
+/* The settings circle: lower right, always there in this version */
+.gear { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--ink); background: var(--sun);
+  box-shadow: 0 4px 0 var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 27; }
+.gear:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+.drawer { position: fixed; top: 0; bottom: 0; right: 0; width: min(420px, 100vw); background: var(--paper);
+  border-left: 3px solid var(--ink); z-index: 30; overflow-y: auto; padding: 0 12px 28px; -webkit-overflow-scrolling: touch; }
+.drawerHead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; background: var(--paper); }
+.drawerTitle { font: 700 22px/1 "Quicksand", system-ui, sans-serif; }
+
+.panel { border: 3px solid var(--ink); border-radius: 18px; background: var(--paper); margin: 10px 0; overflow: hidden; }
+.panelHead { min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--sun);
+  font-weight: 700; font-size: 18px; }
+.panelTitle { flex: 1; }
+.panelBody { padding: 12px 14px; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; min-height: 48px; flex-wrap: wrap; font-weight: 700; }
+.hint { margin: 8px 0; font-size: 14px; font-weight: 600; opacity: .8; line-height: 1.4; }
+input[type=range] { flex: 1; min-width: 140px; height: 40px; accent-color: #ff7f6b; }
+
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg.stack { flex-direction: column; }
+.seg button { min-height: 48px; padding: 4px 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--vanilla);
+  font-weight: 700; font-size: 16px; font-family: inherit; color: var(--ink); cursor: pointer; text-align: left; box-shadow: 0 3px 0 var(--ink); }
+.seg button.on { background: var(--mint); transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+/* 0.2.1: songs as note cards, the range, notes and the version log */
+:root { --vanilla: #ffe4c8; }
+.check { justify-content: flex-start; font-weight: 700; }
+.check input { width: 26px; height: 26px; accent-color: #3aa86a; flex: none; }
+.field { display: block; width: 100%; min-height: 48px; margin: 6px 0; padding: 8px 12px; border: 3px solid var(--ink);
+  border-radius: 14px; background: var(--paper); font: 600 16px "Quicksand", system-ui, sans-serif; color: var(--ink); }
+textarea.field { resize: vertical; }
+.songGrid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.songCard { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 3px solid var(--ink);
+  border-radius: 14px; background: var(--vanilla); box-shadow: 0 3px 0 var(--ink); font: 700 16px "Quicksand", system-ui, sans-serif;
+  color: var(--ink); cursor: pointer; text-align: left; touch-action: manipulation; }
+.songCard.on { background: var(--mint); transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.songCard .name { flex: 1; min-width: 0; }
+.thumb { position: relative; width: 120px; height: 34px; flex: none; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); overflow: hidden; }
+.thumb i { position: absolute; height: 4px; border-radius: 2px; background: var(--ink); }
+.verList { list-style: none; margin: 0 0 6px; padding: 0; max-height: 260px; overflow-y: auto; }
+.verList li { padding: 6px 0; border-bottom: 2px dashed rgba(47,45,61,.25); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.verList b { display: inline-block; min-width: 64px; }
+
+/* 0.2.4: the page tint */
+:root { --vanilla: #ffe4c8; }
+
+/* 0.2.5: the main buttons in one row at the bottom, beside the settings button (the picture stays clear) */
+.controls { left: 10px; right: 96px; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; flex-direction: row; gap: 8px; }
+.controls .btn { flex: 1 1 0; min-width: 0; min-height: 56px; }
+.controls .btn.big { min-width: 0; min-height: 56px; font-size: 18px; }
+.msg { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px); right: 96px; }
+
+.panelHead { cursor: pointer; }
+.chev { margin-left: auto; font-size: 16px; }
+.panel.closed > .panelBody { display: none; }

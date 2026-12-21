@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sing along with Athena</title>
+<link rel="stylesheet" href="css/style.css?v=0.2.5">
+</head>
+<body>
+<canvas id="stage" aria-label="Sing along picture"></canvas>
+
+<div id="title" class="title">🎤 Sing along with Athena</div>
+
+<div id="controls" class="controls">
+  <button id="listen" class="btn big" type="button">▶ Listen</button>
+  <button id="record" class="btn big rec" type="button">⏺ Record</button>
+</div>
+
+<div id="msg" class="msg" aria-live="polite" hidden></div>
+
+<button id="gear" class="gear" type="button" aria-label="Settings">
+  <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#2f2d3d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="24" r="7"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.3 4.3M33.8 33.8l4.3 4.3M9.9 38.1l4.3-4.3M33.8 14.2l4.3-4.3"/></g></svg>
+</button>
+
+<aside id="drawer" class="drawer" aria-hidden="true" hidden>
+  <header class="drawerHead">
+    <span class="drawerTitle">Settings</span>
+    <button id="close" class="btn icon" type="button" aria-label="Close">✖</button>
+  </header>
+
+  <section class="panel">
+    <div class="panelHead"><span>🎵</span><span class="panelTitle">Songs</span></div>
+    <div class="panelBody">
+      <div id="songs" class="songGrid"></div>
+      <label class="row"><span>Hold longer</span><input type="range" id="stretch" min="100" max="250" step="25"></label>
+      <p class="hint" id="stretchVal"></p>
+      <label class="row check"><input type="checkbox" id="keepPitch"><span>Keep the last song's pitch</span></label>
+      <label class="row check"><input type="checkbox" id="matchLast"><span>Match my last try (grey line to follow)</span></label>
+      <div class="row"><button class="btn wide" id="resetSong" type="button">↺ Back to the set song</button></div>
+      <p class="hint">On the picture, drag a bar up or down to change its note. Drags are kept until you go back to the set song.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🎤</span><span class="panelTitle">My voice range</span></div>
+    <div class="panelBody">
+      <p class="hint" id="rangeText">Not found yet. Find it, and the songs can sit in your comfortable range.</p>
+      <div class="row"><button class="btn wide" id="rangeBtn" type="button">🎤 Find my range</button></div>
+      <label class="row check"><input type="checkbox" id="fit"><span>Fit the songs to my range</span></label>
+      <div class="row"><button class="btn wide" id="rangeClear" type="button">Forget my range</button></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>💬</span><span class="panelTitle">Notes for improvement</span></div>
+    <div class="panelBody">
+      <p class="hint" id="famState">Notes are saved on this device. Sign in to the family database to send them.</p>
+      <div id="famForm">
+        <input class="field" id="famEmail" type="email" placeholder="Family sign-in email" autocomplete="username">
+        <input class="field" id="famPass" type="password" placeholder="Password" autocomplete="current-password">
+        <div class="row"><button class="btn wide" id="famIn" type="button">Sign in</button></div>
+      </div>
+      <div class="row"><button class="btn wide" id="famOut" type="button" hidden>Sign out</button></div>
+      <textarea class="field" id="noteText" rows="3" placeholder="What should change?"></textarea>
+      <div class="row"><button class="btn wide" id="noteSave" type="button">Save note</button></div>
+      <p class="hint" id="noteState"></p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🏷️</span><span class="panelTitle">Version log</span></div>
+    <div class="panelBody">
+      <p class="hint" id="verSource"></p>
+      <ul id="verList" class="verList"></ul>
+      <p class="hint">Version <span id="ver"></span></p>
+      <a class="btn wide" href="play along/index.html">🌧️ Athena's play along <small>falling notes, its own page</small></a>
+      <a class="btn wide" href="archive/v0.1.14/index.html">🗂️ The first version <small>kept, and it still works</small></a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelHead"><span>🔊</span><span class="panelTitle">Sound and look</span></div>
+    <div class="panelBody">
+      <label class="row"><span>Volume</span><input type="range" id="vol" min="10" max="100" step="5"></label>
+      <div class="row"><button class="btn wide" id="showErr" type="button"></button></div>
+      <div id="errs" class="hint"></div>
+    </div>
+  </section>
+</aside>
+
+<script src="js/pitch.js?v=0.2.5"></script>
+<script src="js/analysis.js?v=0.2.5"></script>
+<script src="js/songs.js?v=0.2.5"></script>
+<script src="js/store.js?v=0.2.5"></script>
+<script src="js/audio.js?v=0.2.5"></script>
+<script src="js/family.js?v=0.2.5"></script>
+<script src="js/versions.js?v=0.2.5"></script>
+<script src="js/app.js?v=0.2.5"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+name: Version log
+
+# On every merge to main, add the merge to the version log in the Settings panel (js/chrome.js).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  changelog:
+    # The bot's own commit carries this marker, so it never starts another run.
+    if: "!contains(github.event.head_commit.message, '[skip changelog]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add this merge to the version log
+        run: node scripts/update-changelog.js
+
+      - name: Commit and push the log
+        run: |
+          if git diff --quiet -- js/chrome.js; then
+            echo "Nothing new to log."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/chrome.js
+          git commit -m "Update version log [skip changelog]"
+          git push origin HEAD:main

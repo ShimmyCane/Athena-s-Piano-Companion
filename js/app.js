@@ -2,7 +2,7 @@
 // No build step. Every page loads this first.
 (function () {
   'use strict';
-  var PC = window.PC = { version: '0.2.1' };
+  var PC = window.PC = { version: '0.3.0' };
 
   // ---- events
   var handlers = {};
@@ -27,6 +27,11 @@
     tailSec: 2,              // seconds of pause kept at the end of a take
     album: '',
     volume: 80,
+    keyNames: 1,             // play along: show note names on the keys
+    beatsShown: 4,           // play along: beats on the waterfall (4 to 16)
+    tempo: 100,              // play along: beats per minute, for the waterfall
+    measureLines: 1,         // play along: light lines every measure of 4 beats, numbered
+    showControls: 0,         // play along: the controls above the waterfall (0 = only in ⚙️)
     showErrors: 0
   };
   PC.settings = Object.assign({}, DEFAULTS);

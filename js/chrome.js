@@ -132,6 +132,7 @@
 
   // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    "0.4.0 · 2026-12-21 · Athena's Musical Companion: Sing along merged in, version log updates itself (0.4.0) (#4) (a8e9a73)",
     '0.3.1 · every script and style link carries ?v=0.3.1, so a new build always loads.',
     '0.3.0 · Play along page: an on-screen piano to play with a finger or mouse, a waterfall above the keys, Narrower and Wider, beats and measure lines, an optional microphone view; the controls are in ⚙️.',
     '0.2.1 · the 3, 2, 1 countdown at the end of a take is silent, so the microphone no longer hears it as a note.',

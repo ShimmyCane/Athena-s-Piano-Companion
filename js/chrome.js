@@ -129,10 +129,15 @@
     return h('div', { 'class': 'notesBox' }, [ctx, box, h('div', { 'class': 'row' }, [save, copy, filter]), list]);
   }
 
+  // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    '0.3.1 · every script and style link carries ?v=0.3.1, so a new build always loads.',
+    '0.3.0 · Play along page: an on-screen piano to play with a finger or mouse, a waterfall above the keys, Narrower and Wider, beats and measure lines, an optional microphone view; the controls are in ⚙️.',
+    '0.2.1 · the 3, 2, 1 countdown at the end of a take is silent, so the microphone no longer hears it as a note.',
     '0.2.0 · a take keeps 2 s of pause; Ways to start and start notes; stop phrases add "stop" and "I\'m done"; delete with a recycle bin; one session per day; Browse and Home pages; one button for who is playing; Compose quick bar and pinch zoom.',
     '0.1.0 · first build: listening circle, voice and big-button start, count-in choices, pause and stop-note endings, trimmed takes saved on the device and synced; library, listening page, four-layer composer.'
   ];
+  // CHANGELOG-END
 
   function open(on) {
     drawer.classList.toggle('open', on); gear.setAttribute('aria-expanded', String(on));

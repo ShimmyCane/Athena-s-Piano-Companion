@@ -30,6 +30,7 @@
     keyNames: 1,             // play along: show note names on the keys
     beatsShown: 4,           // play along: beats on the waterfall (4 to 16)
     tempo: 100,              // play along: beats per minute, for the waterfall
+    measureLines: 1,         // play along: light lines every measure of 4 beats, numbered
     showErrors: 0
   };
   PC.settings = Object.assign({}, DEFAULTS);

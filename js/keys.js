@@ -6,7 +6,7 @@
   var h = PC.h, $ = function (id) { return document.getElementById(id); };
   var LOW = 21, HIGH = 108;                              // A0 to C8: the whole piano, 88 keys
   var WHITES_TOTAL = 52;
-  var ZOOMS = [7, 14, 21, 28, 52];                       // how many white keys are on screen: 1, 2, 3, 4 octaves, all
+  var ZOOMS = [7, 14, 21, 25, 52];                       // how many white keys are on screen: 1, 2, 3, 3½ octaves (the default), all
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   var KEY_RATIO = 4.8;                                   // a white key is 6.4 times as long as it is wide, squashed 25%: 4.8
   var notesFall = [], wf = null;
@@ -19,7 +19,7 @@
   var WHITE = [];
   for (var m0 = LOW; m0 <= HIGH; m0++) if (!isBlack(m0)) WHITE.push(m0);
 
-  var zoom = 2, start = 0, inner = null, kb = null, mic = null, voices = {}, ptr = {}, heardTimer = {}, heardList = [], micOn = false;
+  var zoom = 3, start = 0, inner = null, kb = null, mic = null, voices = {}, ptr = {}, heardTimer = {}, heardList = [], micOn = false;
 
   function keyEl(m) { return inner.querySelector('.key[data-m="' + m + '"]'); }
 
@@ -48,18 +48,18 @@
     inner.style.width = (WHITES_TOTAL / n * 100) + '%';
     inner.style.transform = 'translateX(' + (-start / WHITES_TOTAL * 100) + '%)';
     inner.dataset.labels = (PC.settings.keyNames && n <= 14) ? 'all' : (PC.settings.keyNames ? 'c' : 'none');
-    $('zLabel').textContent = n === WHITES_TOTAL ? 'All 88 keys' : (n / 7) + (n === 7 ? ' octave' : ' octaves');
+    $('zLabel').textContent = n === WHITES_TOTAL ? 'All 88 keys' : n === 25 ? '3½ octaves' : n === 7 ? '1 octave' : (n / 7) + ' octaves';
     $('zNarrow').disabled = zoom === 0;
     $('zWide').disabled = zoom === ZOOMS.length - 1;
     var mv = $('move');
     mv.max = WHITES_TOTAL - n; mv.value = start; mv.disabled = n === WHITES_TOTAL;
     sizeKeys();
   }
-  // Piano proportions, squashed 25%: the keys are KEY_RATIO times the width of one white key.
-  // The waterfall takes the rest of the height above them.
+  // The keys take the bottom quarter of the screen, and keep the real piano proportions (KEY_RATIO times the
+  // width of one white key) whenever that fits in the quarter. The waterfall takes the rest of the height above.
   function sizeKeys() {
     var white = kb.clientWidth / count();
-    kb.style.height = Math.round(Math.max(90, Math.min(white * KEY_RATIO, window.innerHeight * 0.6))) + 'px';
+    kb.style.height = Math.round(Math.max(90, Math.min(white * KEY_RATIO, window.innerHeight * 0.25))) + 'px';
   }
   // Change the width, keeping the middle of the view where it was.
   function setZoom(next) {
@@ -133,6 +133,18 @@
     if (notesFall.length > 300) notesFall.shift();
     return bar;
   }
+  // Light lines every measure (4 beats, so they follow the tempo), falling with the notes. Each has a tiny measure
+  // number, counted from when the page opened: measure 1 is the first 4 beats.
+  function drawMeasures(g, w, h, pps, t) {
+    var mSec = 4 * 60 / PC.settings.tempo, span = beatWindow();
+    g.font = '10px system-ui, sans-serif'; g.textBaseline = 'alphabetic';
+    for (var k = Math.max(0, Math.ceil((t - span) / mSec)); k * mSec <= t; k++) {
+      var y = (t - k * mSec) * pps;
+      if (y > h) continue;
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, y, w, 1);
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(String(k + 1), 4, Math.max(10, y - 3));
+    }
+  }
   function drawWaterfall() {
     requestAnimationFrame(drawWaterfall);
     if (!wf) return;
@@ -144,6 +156,7 @@
     var pps = cssH / beatWindow();                           // pixels per second: the whole picture is the beats shown
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, cssW, cssH);
+    if (PC.settings.measureLines) drawMeasures(g, cssW, cssH, pps, t);
     notesFall = notesFall.filter(function (b) {
       var end = b.t1 == null ? t : b.t1;
       var top = Math.max(0, (t - end) * pps), bottom = Math.min(cssH, (t - b.t0) * pps);
@@ -199,6 +212,7 @@
     Chrome.init({ page: 'play', desc: 'Play the keys with a finger or mouse. Turn the microphone on to see what you play on the piano.', sections: [
       { id: 'keys', icon: '🎹', title: 'Keys', open: true, build: function () { return [
         h('div', { 'class': 'hint', text: 'Whether the note names show on the keys, and how loud the sound is.' }),
+        Chrome.check('measureLines', 'Measure lines', 'Light lines every 4 beats in the waterfall, with the measure number'),
         Chrome.check('keyNames', 'Note names on the keys', 'Names show on the C keys, and on every white key when two octaves or fewer are on screen'),
         Chrome.range('tempo', 'Tempo', 40, 200, 5, ' BPM'),
         h('div', { 'class': 'hint', text: 'The waterfall shows the beats set on the page (4 to 16). The tempo sets how fast a beat is.' }),

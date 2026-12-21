@@ -10,7 +10,8 @@
     { id: 'library', href: 'library.html', icon: '📚', label: 'Library' },
     { id: 'browse', href: 'browse.html', icon: '🗂️', label: 'Browse' },
     { id: 'compose', href: 'compose.html', icon: '🎛️', label: 'Compose' },
-    { id: 'play', href: 'play.html', icon: '🎼', label: 'Play along' }
+    { id: 'play', href: 'play.html', icon: '🎼', label: 'Play along' },
+    { id: 'sing', href: 'sing/index.html', icon: '🎤', label: 'Sing along' }
   ];
 
   function panel(id, icon, title, body, open) {

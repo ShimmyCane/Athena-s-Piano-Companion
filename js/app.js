@@ -2,7 +2,7 @@
 // No build step. Every page loads this first.
 (function () {
   'use strict';
-  var PC = window.PC = { version: '0.4.0' };
+  var PC = window.PC = { version: '0.5.0' };
 
   // ---- events
   var handlers = {};
@@ -19,6 +19,7 @@
     cardColor: 1, cardWave: 1, cardNumber: 1,
     pause: 5,                // seconds of quiet that end a take
     sens: 'mid',             // low | mid | high microphone sensitivity
+    input: 'mic',            // what the page listens with: mic | midi (a keyboard plugged in)
     stopPause: 1, stopNote: 1, stopVoice: 1,
     voice: 1,
     startPhrases: "let's record, please record, start recording, start",

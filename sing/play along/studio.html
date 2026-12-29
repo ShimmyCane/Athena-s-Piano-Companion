@@ -24,6 +24,8 @@
   .msg { font-weight: 700; margin: 6px 0; }
   #roll { display: block; width: 100%; height: 360px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; touch-action: none; }
   .fileIn { display: none; }
+  .scroll { overflow-x: auto; border: 3px solid var(--ink); border-radius: 14px; }
+  #score { display: block; background: #fffdf7; }
 </style>
 </head>
 <body>
@@ -67,6 +69,11 @@
   <p class="hint">Tap empty space to add a note. Drag a note to move it; drag its right edge to change its length. Delete removes the selected note. Notes stay on this device.</p>
   <canvas id="roll" aria-label="Piano roll: time across, pitch up"></canvas>
   <p class="hint" id="count"></p>
+</section>
+
+<section class="panel">
+  <p class="hint">Score (view only: edit the notes on the roll above). The line moves with playback and recording.</p>
+  <div class="scroll"><canvas id="score" aria-label="Score sheet: the take on a treble staff"></canvas></div>
 </section>
 
 <script src="js/smf.js"></script>

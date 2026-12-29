@@ -132,6 +132,7 @@
 
   // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    "0.5.0 · 2026-12-29 · Play along: score sheet view for the studio (#7) (81622e6)",
     "0.5.0 · 2026-12-29 · Play along: MIDI keyboard found on its own, panel stays open on a phone (#8) (f80a411)",
     "0.5.0 · 2026-12-29 · MIDI keyboard can be used in place of the microphone (0.5.0) (#9) (fa911a7)",
     "0.4.0 · 2026-12-29 · Play along: studio page to record, reshape and download a piano take (#6) (3416f1b)",

@@ -188,23 +188,32 @@
     setHeardText();
   }
   function setMicLabel(state) {
-    mic.textContent = state === 'on' ? '🎤 Microphone on: tap to turn off' : state === 'busy' ? '🎤 Starting…' : '🎤 Show what the microphone hears';
+    var midi = PC.settings.input === 'midi', icon = midi ? '🎹 ' : '🎤 ';
+    mic.textContent = icon + (state === 'on' ? (midi ? 'MIDI keyboard on: tap to turn off' : 'Microphone on: tap to turn off') : state === 'busy' ? 'Starting…' : midi ? 'Show what the MIDI keyboard plays' : 'Show what the microphone hears');
     mic.setAttribute('aria-pressed', String(state === 'on'));
     mic.classList.toggle('on', state === 'on');
   }
   function toggleMic() {
     if (micOn) {
       Listen.stop(); micOn = false; setMicLabel('off');
-      $('heard').textContent = 'Microphone off.';
+      $('heard').textContent = PC.settings.input === 'midi' ? 'MIDI keyboard off.' : 'Microphone off.';
       return;
     }
     setMicLabel('busy');
     PC.ctx();
     Listen.start().then(function () { micOn = true; setMicLabel('on'); setHeardText(); }, function (e) {
-      PC.err('Microphone', e);
+      var midi = PC.settings.input === 'midi';
+      PC.err(midi ? 'MIDI' : 'Microphone', e);
       setMicLabel('off');
-      $('heard').textContent = 'The microphone is blocked or busy. ' + (e && e.name === 'NotAllowedError' ? 'Allow it in the browser settings.' : 'Another app or tab may be using it.');
+      $('heard').textContent = midi ? e.message : 'The microphone is blocked or busy. ' + (e && e.name === 'NotAllowedError' ? 'Allow it in the browser settings.' : 'Another app or tab may be using it.');
     });
+  }
+
+  // Changing between microphone and MIDI: whatever was listening stops, and starts again the new way.
+  function changeInput() {
+    var was = micOn;
+    if (was) toggleMic(); else setMicLabel('off');
+    if (was || PC.settings.input === 'midi') toggleMic();
   }
 
   // The controls sit in the ⚙️ panel, or above the waterfall when "Show on the main screen" is on.
@@ -219,7 +228,7 @@
       { id: 'controls', icon: '🎛️', title: 'Keys on screen and the microphone', open: true, build: function () { return [
         Chrome.check('showControls', 'Show on the main screen', 'Puts these controls above the waterfall. The waterfall gets shorter to make room.'),
         h('div', { id: 'controlsHome' })
-      ]; } },
+      ].concat(MidiIn.control(changeInput)); } },
       { id: 'keys', icon: '🎹', title: 'Keys', open: false, build: function () { return [
         h('div', { 'class': 'hint', text: 'Whether the note names show on the keys, and how loud the sound is.' }),
         Chrome.check('measureLines', 'Measure lines', 'Light lines every 4 beats in the waterfall, with the measure number'),
@@ -230,6 +239,7 @@
       ]; } }
     ] });
     placeControls();
+    setMicLabel('off');
     build();
     start = WHITE.indexOf(60) - Math.floor(count() / 2);     // open on the middle C octave
     layout(); wireKeys();
@@ -241,7 +251,8 @@
     beats.addEventListener('input', function () { PC.set('beatsShown', Number(beats.value)); paintBeats(); });
     paintBeats();
     mic.addEventListener('click', toggleMic);
-    PC.on('pitch', function (o) { if (micOn && o && o.midi != null) hearNote(o.midi); });
+    PC.on('pitch', function (o) { if (micOn && Listen.source !== 'midi' && o && o.midi != null) hearNote(o.midi); });
+    PC.on('midinote', function (m) { if (micOn) hearNote(m); });          // MIDI: every key of a chord lights up
     PC.on('setting', function (key) {
       if (key === 'showControls') placeControls();
       if (key === 'keyNames') layout();

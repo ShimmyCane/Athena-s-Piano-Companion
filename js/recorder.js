@@ -13,7 +13,7 @@
   };
   function setState(s, hintText) {
     state = s; big.dataset.state = s; document.body.dataset.state = s;
-    icon.textContent = LOOK[s][0]; word.textContent = LOOK[s][1];
+    icon.textContent = s === 'waiting' && S.input === 'midi' ? '🎹' : LOOK[s][0]; word.textContent = LOOK[s][1];
     if (hintText !== undefined) hint.textContent = hintText;
     if (s !== 'ending') { count.textContent = ''; big.classList.remove('blink'); }
     if (s !== 'countin') dotsEl.querySelectorAll('i').forEach(function (d) { d.classList.remove('on'); });
@@ -29,8 +29,9 @@
   async function wake() {
     try { PC.ctx(); await Listen.start(); }
     catch (e) {
-      PC.err('Microphone', e);
-      setState('error', 'The microphone is blocked or busy. ' + (e && e.name === 'NotAllowedError' ? 'Allow it in the browser settings.' : 'Another app or tab may be using it.'));
+      var midi = S.input === 'midi';
+      PC.err(midi ? 'MIDI' : 'Microphone', e);
+      setState('error', midi ? e.message : 'The microphone is blocked or busy. ' + (e && e.name === 'NotAllowedError' ? 'Allow it in the browser settings.' : 'Another app or tab may be using it.'));
       return;
     }
     if (pendingLearn) { var k = pendingLearn; pendingLearn = null; startLearn(k); }
@@ -171,6 +172,15 @@
     learn = null; skipBtn.hidden = true; Listen.onsets = []; enterWaiting(); flash(msg || '', 3000);
   }
 
+  // ---- microphone or MIDI keyboard: a change ends what is going on and starts listening the new way
+  function changeInput() {
+    if (state === 'recording' || state === 'ending') finish('button', {});
+    if (token) token.cancelled = true;
+    learn = null; skipBtn.hidden = true; Voice.listen('off'); Listen.stop(); Listen.onsets = [];
+    setState('idle', 'Tap the circle to listen.');
+    wake();
+  }
+
   // ---- the big circle
   function onBig() {
     if (state === 'idle' || state === 'error') wake();
@@ -203,6 +213,7 @@
     var meter = h('div', { 'class': 'meter' }, [h('i')]);
     (function loop() { var m = meter.firstChild; m.style.width = Math.min(100, Listen.level * 600) + '%'; m.style.background = Listen.active ? '#7fd6a6' : '#d9d3c4'; requestAnimationFrame(loop); })();
     return [
+      { id: 'input', icon: '🎹', title: 'Microphone or MIDI keyboard', open: true, build: function () { return MidiIn.control(changeInput); } },
       { id: 'rec', icon: '🎙️', title: 'Recording', open: true, build: function () { return [
         h('div', { 'class': 'row' }, [h('span', { text: 'How the page hears you' })]), meter,
         Chrome.seg('sens', [{ v: 'low', label: 'Loud room' }, { v: 'mid', label: 'Normal' }, { v: 'high', label: 'Quiet room' }]),

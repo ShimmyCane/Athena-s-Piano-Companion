@@ -7,7 +7,8 @@
   var L = window.Listen = {
     sr: 44100, t: 0, level: 0, floor: 0.002, thr: 0.01, active: false, lastActiveAt: -99,
     onsets: [],                                            // { t, midi } since capture began (or the last clear)
-    capturing: false, chunks: [], capStart: 0, mode: 'off', ready: false, error: ''
+    capturing: false, chunks: [], capStart: 0, mode: 'off', ready: false, error: '',
+    source: 'mic'                                          // 'mic' | 'midi' (js/midiin.js feeds the sound and the notes)
   };
   var ring = new Float32Array(8192), rp = 0, prevRms = [0, 0, 0, 0], lastOnset = -9, pendingPitch = [], totalSamples = 0;
 
@@ -46,7 +47,7 @@
     L.active = r > L.thr;
     if (L.active) L.lastActiveAt = L.t;
     // a note starts: clearly louder than the last few steps, and above the threshold
-    if (r > L.thr * 1.4 && r > prev * 2.2 && (L.t - lastOnset) > 0.09) {
+    if (L.source !== 'midi' && r > L.thr * 1.4 && r > prev * 2.2 && (L.t - lastOnset) > 0.09) {
       lastOnset = L.t;
       var o = { t: L.t, midi: null };
       L.onsets.push(o); if (L.onsets.length > 400) L.onsets.shift();
@@ -72,6 +73,16 @@
     for (; i + CHUNK <= all.length; i += CHUNK) step(all.subarray(i, i + CHUNK).slice());
     carry = all.slice(i);
   };
+  // A key pressed on a MIDI keyboard: the note is known exactly, so nothing has to be guessed from the sound.
+  L.note = function (midi) {
+    L.lastActiveAt = L.t;
+    PC.emit('midinote', midi);
+    if (L.t - lastOnset <= 0.09) return;                    // a chord counts as one start, as with the microphone
+    lastOnset = L.t;
+    var o = { t: L.t, midi: midi };
+    L.onsets.push(o); if (L.onsets.length > 400) L.onsets.shift();
+    PC.emit('onset', o); PC.emit('pitch', o);
+  };
   L.beginCapture = function () { L.chunks = []; L.capturing = true; L.capStart = L.t; L.onsets = []; L.lastActiveAt = L.t; };
   L.endCapture = function () {
     L.capturing = false;
@@ -90,6 +101,9 @@
   L.start = async function () {
     if (L.ready) return;
     var c = PC.ctx();
+    L.source = PC.settings.input === 'midi' && window.MidiIn ? 'midi' : 'mic';
+    carry = new Float32Array(0); ring.fill(0); prevRms = [0, 0, 0, 0]; pendingPitch = []; L.floor = 0.002; L.level = 0; L.active = false;
+    if (L.source === 'midi') { await window.MidiIn.start(); L.ready = true; return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('This browser cannot use the microphone here (it needs https).');
     // music, not speech: switch off echo cancelling, noise suppression and auto volume, which chew up piano notes
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -108,6 +122,8 @@
     L.ready = true;
   };
   L.stop = function () {
+    if (window.MidiIn) window.MidiIn.stop();
+    L.level = 0; L.active = false;
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null; if (node) { try { node.disconnect(); } catch (e) { /* done */ } node = null; }
     L.ready = false;

@@ -42,9 +42,24 @@
       before.forEach(function (n) { if (after.indexOf(n) < 0 && st.rec.open[n] !== undefined) closeNote(n, now); });
     };
   }
+  // a take starts after the notes already there, so a second recording never lands on the first
   function closeNote(n, end) {
     var s = st.rec.open[n]; delete st.rec.open[n];
-    if (end - s > 0.02) st.rec.notes.push({ midi: n, start: s, dur: end - s });
+    if (end - s > 0.02) st.rec.notes.push({ midi: n, start: st.rec.offset + s, dur: end - s });
+  }
+  function recNow() { return (performance.now() - st.rec.t0) / 1000; }
+  // the notes to draw: the take so far, plus what is recorded and still held (so they show as they are played)
+  function viewNotes() {
+    if (!st.rec) return st.notes;
+    var now = recNow(), live = st.rec.notes.slice();
+    Object.keys(st.rec.open).forEach(function (k) { live.push({ midi: +k, start: st.rec.offset + st.rec.open[k], dur: Math.max(0.05, now - st.rec.open[k]) }); });
+    return st.notes.concat(live);
+  }
+  function recTick() {
+    if (!st.rec) return;
+    draw(st.rec.offset + recNow());
+    $('count').textContent = 'Recording ' + Math.round(recNow()) + ' s';
+    st.rec.raf = requestAnimationFrame(recTick);
   }
   $('connect').onclick = function () {
     if (!window.PlayMidi || !PlayMidi.supported) return say('This browser cannot read a MIDI keyboard. Chrome on a computer can.');
@@ -58,14 +73,15 @@
     if (st.rec) return stopRec();
     stopPlay(); hookInput();
     checkpoint();
-    st.rec = { t0: performance.now(), open: {}, notes: [] };
-    $('rec').textContent = '⏹ Stop recording'; say('Recording. Play the piano. Stop when you are done.');
-    st.rec.timer = setInterval(function () { $('count').textContent = 'Recording ' + Math.round((performance.now() - st.rec.t0) / 1000) + ' s'; }, 500);
+    st.rec = { t0: performance.now(), open: {}, notes: [], offset: lengthOf(st.notes) };
+    $('rec').textContent = '⏹ Stop recording'; say('Recording. The notes show as you play. Stop when you are done.');
+    recTick();
   };
   function stopRec() {
-    var r = st.rec, now = (performance.now() - r.t0) / 1000;
+    var r = st.rec, now = recNow();
     Object.keys(r.open).forEach(function (n) { closeNote(+n, now); });
-    clearInterval(r.timer); st.rec = null;
+    if (r.raf) cancelAnimationFrame(r.raf);
+    st.rec = null;
     $('rec').textContent = '⏺ Record'; $('count').textContent = '';
     if (!r.notes.length) { say('Nothing was played. Undo brings back the old take.'); return; }
     st.notes = st.notes.concat(r.notes);
@@ -113,11 +129,11 @@
   // ---- the piano roll
   function range() {
     var lo = 60, hi = 72;
-    st.notes.forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
+    viewNotes().forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
     return { lo: Math.max(0, lo - 2), hi: Math.min(127, hi + 2) };
   }
   function layout() {
-    var r = range(), end = Math.max(8, lengthOf(st.notes) + 2), W = Math.max(cv.parentNode.clientWidth - 8, end * PXS);
+    var r = range(), end = Math.max(8, lengthOf(viewNotes()) + 2, st.rec ? st.rec.offset + recNow() + 2 : 0), W = Math.max(cv.parentNode.clientWidth - 8, end * PXS);
     var H = (r.hi - r.lo + 1) * ROW;
     var dpr = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -135,7 +151,7 @@
     }
     var q = gridSec();
     if (q > 0) { g.fillStyle = COL.line; for (var t = 0; xOf(t) < L.W; t += q) g.fillRect(xOf(t), 0, 1, L.H); }
-    st.notes.forEach(function (n, i) {
+    viewNotes().forEach(function (n, i) {
       var x = xOf(n.start), w = Math.max(4, xOf(n.dur) - 2), y = rowOf(n.midi, L) + 1;
       g.fillStyle = i === st.sel ? COL.sel : COL.note; g.fillRect(x, y, w, ROW - 2);
       g.strokeStyle = COL.edge; g.lineWidth = 1.5; g.strokeRect(x, y, w, ROW - 2);
@@ -196,11 +212,16 @@
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); delSel(); }
   });
-  $('quant').onclick = function () {
-    if (!st.notes.length) return;
+  // Bake: every note onto the grid, short bits dropped, in time order. The baked take is what plays back and downloads.
+  $('bake').onclick = function () {
+    if (st.rec) return say('Stop recording first.');
+    if (!st.notes.length) return say('Nothing to bake yet.');
     checkpoint();
-    st.notes.forEach(function (n) { n.start = snap(n.start); n.dur = Math.max(gridSec() || 0.05, snap(n.start + n.dur) - n.start); });
-    save(); draw(); say('Snapped to the grid.');
+    var q = gridSec() || 0.05;
+    st.notes.forEach(function (n) { var end = snap(n.start + n.dur); n.start = snap(n.start); n.dur = Math.max(q, end - n.start); });
+    st.notes = st.notes.filter(function (n) { return n.dur > 0.01; }).sort(function (a, b) { return a.start - b.start; });
+    st.sel = -1; $('del').disabled = true; save(); draw();
+    say('Baked: ' + st.notes.length + ' notes on the grid. Play back hears this take. Undo goes back.');
   };
   function octave(d) {
     if (!st.notes.length) return;

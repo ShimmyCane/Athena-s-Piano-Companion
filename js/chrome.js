@@ -132,6 +132,7 @@
 
   // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    "0.5.0 · 2026-12-29 · MIDI keyboard can be used in place of the microphone (0.5.0) (#9) (fa911a7)",
     "0.4.0 · 2026-12-29 · Play along: studio page to record, reshape and download a piano take (#6) (3416f1b)",
     "0.4.0 · 2026-12-29 · Sing along: practice page for a song from a MIDI file (#5) (52f9456)",
     "0.4.0 · 2026-12-21 · Athena's Musical Companion: Sing along merged in, version log updates itself (0.4.0) (#4) (a8e9a73)",

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Practise a song from a MIDI file</title>
+<link rel="stylesheet" href="css/style.css?v=0.2.5">
+<link rel="stylesheet" href="css/practice.css?v=0.2.5">
+</head>
+<body class="practice">
+
+<header class="pTop">
+  <a class="btn" href="index.html">← Sing along</a>
+  <h1 class="pTitle">🎹 Practise a song from a MIDI file</h1>
+</header>
+
+<section class="pPanel">
+  <label class="btn big" for="file">📂 Choose a MIDI file</label>
+  <input id="file" class="fileIn" type="file" accept=".mid,.midi,audio/midi,audio/x-midi">
+  <p class="hint">The file stays on this device. It is not uploaded, saved or put in the repository. Its top line is the tune to sing.</p>
+  <p class="msg" id="msg" aria-live="polite" hidden></p>
+</section>
+
+<section class="pPanel" id="song" hidden>
+  <h2 id="songName"></h2>
+  <p class="hint" id="songInfo"></p>
+
+  <div class="pRow">
+    <button id="play" class="btn big" type="button">▶ Listen</button>
+    <button id="sing" class="btn big rec" type="button">🎤 Sing it</button>
+  </div>
+
+  <div class="pRow">
+    <label class="hint" for="speed">Speed</label>
+    <select id="speed">
+      <option value="0.5">50%</option>
+      <option value="0.75">75%</option>
+      <option value="1" selected>100%</option>
+    </select>
+    <button id="down" class="btn" type="button" aria-label="Lower by one key">− key</button>
+    <span id="shiftVal" class="shiftVal">0 keys</span>
+    <button id="up" class="btn" type="button" aria-label="Higher by one key">+ key</button>
+  </div>
+
+  <div id="count" class="count" aria-live="polite"></div>
+  <canvas id="roll" aria-label="The tune as bars, with her pitch after she sings"></canvas>
+  <p class="hint" id="result" aria-live="polite"></p>
+</section>
+
+<script src="js/pitch.js?v=0.2.5"></script>
+<script src="play along/js/smf.js"></script>
+<script src="js/practice.js?v=0.2.5"></script>
+</body>
+</html>

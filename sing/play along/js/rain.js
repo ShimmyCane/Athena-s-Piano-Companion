@@ -663,6 +663,12 @@
     PlayMidi.connect().then(function (n) { drawSettings(); say(n ? 'MIDI device found. Turn on "Use MIDI input" to play with it.' : 'No MIDI device found. Check the adapter and the cable.'); }, function (e) { P.err('MIDI', e); $('midiState').textContent = e.message; });
   };
   $('useMidi').onchange = function () { S.midi = this.checked; saveS(); drawSettings(); };
+  // A keyboard this browser was already allowed to use is found on its own, with no press. The first allow still needs the Check button.
+  if (PlayMidi.supported && navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'midi', sysex: false }).then(function (p) {
+      if (p.state === 'granted') PlayMidi.connect().then(drawSettings, function () { /* no keyboard: the Check button says so */ });
+    }, function () { /* this browser does not ask about MIDI permission: use the Check button */ });
+  }
   PlayMidi.onchange = drawSettings;
   $('sens').oninput = function () { setSens(+this.value); saveS(); $('sensVal').textContent = 'Mic sensitivity ' + S.sens + ' of 10'; };
   $('guide').onchange = function () { S.guide = this.checked; saveS(); };
@@ -708,7 +714,7 @@
   document.querySelectorAll('.panel').forEach(function (pn) {
     var head = pn.querySelector('.panelHead'); if (!head) return;
     var chev = document.createElement('span'); chev.className = 'chev'; chev.textContent = '▸'; head.appendChild(chev);
-    pn.classList.toggle('closed', window.innerWidth < 700 || pn.hasAttribute('data-closed'));
+    pn.classList.toggle('closed', (window.innerWidth < 700 && !pn.hasAttribute('data-open')) || pn.hasAttribute('data-closed'));
     chev.textContent = pn.classList.contains('closed') ? '▸' : '▾';
     head.addEventListener('click', function () { pn.classList.toggle('closed'); chev.textContent = pn.classList.contains('closed') ? '▸' : '▾'; });
   });

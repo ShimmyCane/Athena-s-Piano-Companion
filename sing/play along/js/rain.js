@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var Take = window.Take;                                        // js/take.js: a sung run as notes over time
   var FALL, COUNT_BEATS = 4, HOLD = 0.15, FREE_MAX = 90;         // FALL: 4 beats, so the rain slows and speeds with the tempo; FREE_MAX: a free play stops after this
-  var P = window.PlayAlong = { version: '0.1.26', build: '2026-12-17-10', tint: '#fafcff', errors: [] };
+  var P = window.PlayAlong = { version: '0.1.27', build: '2026-12-29-1', tint: '#f8fdff', errors: [] };
   var KEY = 'playalong_settings';
   var S = { song: 0, vol: 70, guide: false, showErr: false, bpm: 100, sens: 5, midi: false, chords: true, freeMax: 300, delay: 0, midiDevice: '', style: 'rain', lyrics: false, duet: false, watchSound: true };
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }

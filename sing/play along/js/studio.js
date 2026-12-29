@@ -158,6 +158,60 @@
     });
     if (now !== undefined && now >= 0) { g.fillStyle = COL.edge; g.fillRect(xOf(now), 0, 2, L.H); }
     if (st.rec) { g.fillStyle = 'rgba(255,158,138,.25)'; g.fillRect(0, 0, L.W, L.H); }
+    drawScore(now);
+  }
+
+  // ---- the score sheet: the same notes on a treble staff (view only; edit on the roll). Sharps are used for black keys.
+  var SC = { gap: 9, top: 40, beatPx: 56, lead: 44, H: 180 };
+  var sc = $('score'), sg = sc.getContext('2d');
+  var LET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], SHARP = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+  function dpos(m) { return Math.floor(m / 12) * 7 + LET[m % 12]; }   // staff step: C0 = 0, each letter one step
+  var E4 = dpos(64);                                                   // the bottom line of the treble staff
+  function yOfD(dp) { return SC.top + 4 * SC.gap - (dp - E4) * SC.gap / 2; }   // a staff step to a height
+  function yOf(m) { return yOfD(dpos(m)); }                                  // a MIDI pitch to a height
+  function beatsOf(sec) { return sec * st.bpm / 60; }
+  function shape(beats) {                                              // note value from its length in beats
+    if (beats >= 3) return { fill: false, stem: false, flags: 0 };
+    if (beats >= 1.5) return { fill: false, stem: true, flags: 0 };
+    if (beats >= 0.75) return { fill: true, stem: true, flags: 0 };
+    if (beats >= 0.375) return { fill: true, stem: true, flags: 1 };
+    return { fill: true, stem: true, flags: 2 };
+  }
+  function drawScore(now) {
+    var notes = viewNotes(), endB = beatsOf(lengthOf(notes)) + 4, dpr = window.devicePixelRatio || 1;
+    var W = Math.max(cv.parentNode.clientWidth - 8, SC.lead + endB * SC.beatPx + 20);
+    if (sc.width !== Math.round(W * dpr) || sc.height !== Math.round(SC.H * dpr)) { sc.width = Math.round(W * dpr); sc.height = Math.round(SC.H * dpr); }
+    sc.style.width = W + 'px'; sc.style.height = SC.H + 'px';
+    sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, W, SC.H);
+    sg.fillStyle = '#fffdf7'; sg.fillRect(0, 0, W, SC.H);
+    function X(b) { return SC.lead + b * SC.beatPx; }
+    // five lines, a clef sign, and a bar line every four beats
+    sg.strokeStyle = COL.edge; sg.lineWidth = 1;
+    for (var i = 0; i < 5; i++) { var y = SC.top + i * SC.gap; sg.beginPath(); sg.moveTo(8, y); sg.lineTo(W - 8, y); sg.stroke(); }
+    sg.fillStyle = COL.edge; sg.font = (SC.gap * 4.4) + 'px serif'; sg.fillText('𝄞', 8, SC.top + 3.4 * SC.gap);
+    for (var b = 0; b <= endB; b += 4) { sg.fillRect(X(b), SC.top, 1.5, 4 * SC.gap); }
+    // notes
+    notes.forEach(function (n) {
+      var b = beatsOf(n.start), k = shape(beatsOf(n.dur)), x = X(b), y = yOf(n.midi), dp = dpos(n.midi), a, d;
+      sg.strokeStyle = COL.edge; sg.lineWidth = 1.2;
+      for (d = E4 - 2; d >= dp; d -= 2) { sg.beginPath(); sg.moveTo(x - 9, yOfD(d)); sg.lineTo(x + 9, yOfD(d)); sg.stroke(); }
+      for (a = E4 + 10; a <= dp; a += 2) { sg.beginPath(); sg.moveTo(x - 9, yOfD(a)); sg.lineTo(x + 9, yOfD(a)); sg.stroke(); }
+      if (SHARP[n.midi % 12]) { sg.fillStyle = COL.edge; sg.font = '15px serif'; sg.fillText('♯', x - 16, y + 5); }
+      sg.beginPath(); sg.ellipse(x, y, 5.5, 4, -0.3, 0, 6.283);
+      if (k.fill) { sg.fillStyle = COL.edge; sg.fill(); }
+      else { sg.fillStyle = '#fffdf7'; sg.fill(); sg.strokeStyle = COL.edge; sg.stroke(); }     // half and whole: hollow heads
+      if (k.stem) {
+        var up = dp < 34;                                              // below the middle line: stem up
+        var sx = up ? x + 5 : x - 5, ey = up ? y - 32 : y + 32;
+        sg.beginPath(); sg.moveTo(sx, y); sg.lineTo(sx, ey); sg.stroke();
+        for (var f = 0; f < k.flags; f++) {                            // flags, one per halving of the note
+          sg.beginPath(); sg.moveTo(sx, ey + (up ? f * 7 : -f * 7));
+          sg.quadraticCurveTo(sx + 12, ey + (up ? 8 : -8) + (up ? f * 7 : -f * 7), sx + 6, ey + (up ? 18 : -18) + (up ? f * 7 : -f * 7));
+          sg.stroke();
+        }
+      }
+    });
+    if (now !== undefined && now >= 0) { sg.fillStyle = COL.edge; sg.fillRect(X(beatsOf(now)), SC.top - 10, 2, 4 * SC.gap + 20); }
   }
   function hit(x, y) {
     var L = layout(), t = x / PXS, m = L.r.hi - Math.floor(y / ROW);

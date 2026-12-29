@@ -133,12 +133,19 @@
     return { lo: Math.max(0, lo - 2), hi: Math.min(127, hi + 2) };
   }
   function layout() {
-    var r = range(), end = Math.max(8, lengthOf(viewNotes()) + 2, st.rec ? st.rec.offset + recNow() + 2 : 0), W = Math.max(cv.parentNode.clientWidth - 8, end * PXS);
+    var r = range(), end = Math.max(8, lengthOf(viewNotes()) + 2, st.rec ? st.rec.offset + recNow() + 2 : 0), W = Math.max(cv.parentNode.clientWidth, end * PXS);
     var H = (r.hi - r.lo + 1) * ROW;
-    var dpr = window.devicePixelRatio || 1;
+    var dpr = sharp(W);
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     return { r: r, W: W, H: H, dpr: dpr };
+  }
+  // a browser will not draw a canvas much over 32000 pixels wide, so a very long take is drawn a little less sharply
+  function sharp(W) { return Math.min(window.devicePixelRatio || 1, 32000 / W); }
+  // while recording or playing, turn the page along: keep the moving line in view
+  function follow(canvas, x) {
+    var box = canvas.parentNode;
+    if (x > box.scrollLeft + box.clientWidth * 0.75 || x < box.scrollLeft) box.scrollLeft = x - box.clientWidth * 0.25;
   }
   function xOf(t) { return t * PXS; }
   function rowOf(m, L) { return (L.r.hi - m) * ROW; }
@@ -159,6 +166,7 @@
     if (now !== undefined && now >= 0) { g.fillStyle = COL.edge; g.fillRect(xOf(now), 0, 2, L.H); }
     if (st.rec) { g.fillStyle = 'rgba(255,158,138,.25)'; g.fillRect(0, 0, L.W, L.H); }
     drawScore(now);
+    if (now !== undefined && now >= 0) { follow(cv, xOf(now)); follow(sc, SC.lead + beatsOf(now) * SC.beatPx); }
   }
 
   // ---- the score sheet: the same notes on a treble staff (view only; edit on the roll). Sharps are used for black keys.
@@ -178,8 +186,8 @@
     return { fill: true, stem: true, flags: 2 };
   }
   function drawScore(now) {
-    var notes = viewNotes(), endB = beatsOf(lengthOf(notes)) + 4, dpr = window.devicePixelRatio || 1;
-    var W = Math.max(cv.parentNode.clientWidth - 8, SC.lead + endB * SC.beatPx + 20);
+    var notes = viewNotes(), endB = beatsOf(Math.max(lengthOf(notes), now > 0 ? now : 0)) + 4;
+    var W = Math.max(cv.parentNode.clientWidth, SC.lead + endB * SC.beatPx + 20), dpr = sharp(W);
     if (sc.width !== Math.round(W * dpr) || sc.height !== Math.round(SC.H * dpr)) { sc.width = Math.round(W * dpr); sc.height = Math.round(SC.H * dpr); }
     sc.style.width = W + 'px'; sc.style.height = SC.H + 'px';
     sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, W, SC.H);

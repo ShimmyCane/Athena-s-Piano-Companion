@@ -22,10 +22,20 @@
   input[type=number] { width: 90px; }
   .hint { font-size: 14px; color: #5d5a6e; margin: 4px 0; }
   .msg { font-weight: 700; margin: 6px 0; }
+  #noteInfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #roll { display: block; height: 360px; background: #fff; touch-action: none; }
   .fileIn { display: none; }
   .scroll { overflow-x: auto; border: 3px solid var(--ink); border-radius: 14px; }
   #score { display: block; background: #fffdf7; }
+  [hidden] { display: none !important; }
+  .btn[aria-pressed="false"] { background: var(--paper); opacity: .7; }
+  .btn[aria-pressed="true"] { background: var(--mint); }
+  .bars { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; }
+  .barBtn { flex: 0 0 auto; min-height: 44px; min-width: 64px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .barBtn:hover { background: #dfe6ff; }
+  .barBtn[aria-pressed="true"] { background: #b9c8ff; }
+  #wf { display: block; width: 100%; height: 300px; }
+  .wrap { border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -52,12 +62,58 @@
       <option value="0">no snap</option>
     </select>
   </div>
+  <div class="row" role="group" aria-label="What to show">
+    <span class="hint">Show:</span>
+    <button id="show-wf" class="btn" type="button" aria-pressed="false">🌊 Waterfall</button>
+    <button id="show-roll" class="btn" type="button" aria-pressed="true">🎛️ Note grid</button>
+    <button id="show-score" class="btn" type="button" aria-pressed="true">🎼 Score sheet</button>
+  </div>
   <p id="msg" class="msg" aria-live="polite"></p>
+  <p class="hint" id="count" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="view-wf" hidden>
+  <div class="wrap"><canvas id="wf" aria-label="Waterfall: notes falling onto a keyboard"></canvas></div>
+</section>
+
+<section class="panel" id="view-roll">
+  <div class="scroll"><canvas id="roll" aria-label="Note grid: time across, pitch up"></canvas></div>
+</section>
+
+<section class="panel" id="view-score">
+  <p class="hint">Score. Tap a note or a bar to choose it.</p>
+  <div class="scroll"><canvas id="score" aria-label="Score sheet: the take on a treble staff"></canvas></div>
 </section>
 
 <section class="panel">
-  <div class="row">
+  <p class="hint">Bars (4 beats each). Choose one to hear it or to play it again.</p>
+  <div class="bars" id="bars"></div>
+  <div class="row" id="barTools" hidden>
+    <strong id="barName"></strong>
+    <button id="barPlay" class="btn" type="button">▶ Play bar</button>
+    <button id="barRedo" class="btn rec" type="button">⏺ Play it again</button>
+    <span class="row" id="abTools" hidden>
+      <button id="barA" class="btn" type="button">▶ A original</button>
+      <button id="barB" class="btn big" type="button">▶ B new</button>
+      <button id="barUse" class="btn big" type="button">✅ Use B</button>
+      <button id="barKeep" class="btn" type="button">✖ Keep A</button>
+    </span>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="msg" id="noteInfo">No note chosen.</p>
+  <div class="row" id="noteTools">
+    <button id="up" class="btn" type="button" disabled>▲ Higher</button>
+    <button id="down" class="btn" type="button" disabled>▼ Lower</button>
+    <button id="shorter" class="btn" type="button" disabled>◀ Shorter</button>
+    <button id="longer" class="btn" type="button" disabled>Longer ▶</button>
+    <button id="restAdd" class="btn big" type="button" disabled>➕ Insert rest in front</button>
+    <button id="restLess" class="btn" type="button" disabled>Rest −</button>
+    <button id="restMore" class="btn" type="button" disabled>Rest +</button>
     <button id="del" class="btn" type="button" disabled>🗑 Delete note</button>
+  </div>
+  <div class="row">
     <button id="bake" class="btn big" type="button">✅ Bake the take</button>
     <button id="oUp" class="btn" type="button">Octave up</button>
     <button id="oDown" class="btn" type="button">Octave down</button>
@@ -66,21 +122,14 @@
     <button id="load" class="btn" type="button">📂 Open a MIDI file</button>
     <input id="file" class="fileIn" type="file" accept=".mid,.midi,audio/midi,audio/x-midi">
   </div>
-  <p class="hint">Tap empty space to add a note. Drag a note to move it; drag its right edge to change its length. Delete removes the selected note. Notes stay on this device.</p>
-  <div class="scroll"><canvas id="roll" aria-label="Piano roll: time across, pitch up"></canvas></div>
-  <p class="hint" id="count"></p>
+  <p class="hint">Tap a note to choose it. Drag it up or down for pitch, left or right for length (hold Shift to move it freely). Arrow keys do the same. Tap empty space on the grid to add a note.</p>
 </section>
 
-<section class="panel">
-  <p class="hint">Score (view only: edit the notes on the roll above). The line moves with playback and recording.</p>
-  <div class="scroll"><canvas id="score" aria-label="Score sheet: the take on a treble staff"></canvas></div>
-</section>
-
-<script src="js/smf.js?v=0.1.27"></script>
-<script src="js/smfwrite.js?v=0.1.27"></script>
-<script src="js/sustain.js?v=0.1.27"></script>
-<script src="js/voice.js?v=0.1.27"></script>
-<script src="js/midi.js?v=0.1.27"></script>
-<script src="js/studio.js?v=0.1.27"></script>
+<script src="js/smf.js?v=0.1.28"></script>
+<script src="js/smfwrite.js?v=0.1.28"></script>
+<script src="js/sustain.js?v=0.1.28"></script>
+<script src="js/voice.js?v=0.1.28"></script>
+<script src="js/midi.js?v=0.1.28"></script>
+<script src="js/studio.js?v=0.1.28"></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 // Athena's studio: record a take from a MIDI keyboard, reshape it on a piano roll, play it back, and download it as a MIDI
 // file. Notes are { midi, start, dur } in seconds (the same as the play along files). Kept on this device only (localStorage).
+// The same take can be seen as a waterfall, a note grid and a score; one bar can be played again and compared (A/B).
 // Input goes through PlayMidi (midi.js); the recorder wraps its one input path, so every key is seen once.
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'athena_studio_take', PXS = 90, ROW = 14, KEEP = 'athena_studio_undo';
   var COL = { note: '#ffd0b5', sel: '#ff9e8a', edge: '#2f2d3d', line: '#e7dfd0', c: '#b9ad98' };
-  var st = { notes: [], bpm: 100, grid: 0.25, sel: -1, drag: null, rec: null, ctx: null, master: null, raf: 0, playing: false, t0: 0, endAt: 0, undo: null };
+  var st = { notes: [], bpm: 100, grid: 0.25, sel: -1, drag: null, rec: null, ctx: null, master: null, raf: 0, playing: false, t0: 0, endAt: 0, undo: null,
+    bar: -1, hover: -1, punch: null, alt: null, ghost: null, view: { wf: false, roll: true, score: true } };
   var cv = $('roll'), g = cv.getContext('2d');
 
   function say(t) { $('msg').textContent = t || ''; }
@@ -14,6 +16,9 @@
   function gridSec() { return st.grid > 0 ? st.grid * beat() : 0; }
   function snap(t) { var q = gridSec(); return Math.max(0, q ? Math.round(t / q) * q : t); }
   function lengthOf(notes) { var e = 0; notes.forEach(function (n) { e = Math.max(e, n.start + n.dur); }); return e; }
+  // bars are four beats at the tempo shown; a note a hair early (an eighth of a beat) still belongs to the bar it leads
+  function barSec() { return 4 * beat(); }
+  function barOf(n) { return Math.floor((n.start + beat() / 8) / barSec()); }
 
   // ---- keep the take on this device (one undo step)
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ notes: st.notes, bpm: st.bpm, grid: st.grid })); } catch (e) { /* storage full or off */ } }
@@ -21,10 +26,10 @@
     try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Array.isArray(o.notes)) { st.notes = o.notes; st.bpm = o.bpm || 100; st.grid = o.grid != null ? o.grid : 0.25; } } catch (e) { /* start empty */ }
     $('bpm').value = st.bpm; $('grid').value = String(st.grid);
   }
-  function checkpoint() { st.undo = JSON.stringify(st.notes); $('undo').disabled = false; }
+  function checkpoint() { st.undo = JSON.stringify(st.notes); $('undo').disabled = false; st.alt = null; }
   $('undo').onclick = function () {
     if (st.undo === null) return;
-    st.notes = JSON.parse(st.undo); st.undo = null; st.sel = -1; $('undo').disabled = true; $('del').disabled = true;
+    st.notes = JSON.parse(st.undo); st.undo = null; st.sel = -1; st.alt = null; $('undo').disabled = true;
     save(); draw(); say('Undone.');
   };
 
@@ -36,9 +41,13 @@
     PM._feed = function (d) {
       var before = PM.held.slice();
       orig.call(PM, d);
+      var after = PM.held;
+      if (st.punch) return punchInput(before, after);
       if (!st.rec) return;
-      var now = (performance.now() - st.rec.t0) / 1000, after = PM.held;
-      after.forEach(function (n) { if (before.indexOf(n) < 0 && st.rec.open[n] === undefined) st.rec.open[n] = now; });
+      var fresh = after.filter(function (n) { return before.indexOf(n) < 0; });
+      if (st.rec.t0 === null) { if (!fresh.length) return; st.rec.t0 = performance.now(); }
+      var now = recNow();
+      fresh.forEach(function (n) { if (st.rec.open[n] === undefined) st.rec.open[n] = now; });
       before.forEach(function (n) { if (after.indexOf(n) < 0 && st.rec.open[n] !== undefined) closeNote(n, now); });
     };
   }
@@ -47,7 +56,7 @@
     var s = st.rec.open[n]; delete st.rec.open[n];
     if (end - s > 0.02) st.rec.notes.push({ midi: n, start: st.rec.offset + s, dur: end - s });
   }
-  function recNow() { return (performance.now() - st.rec.t0) / 1000; }
+  function recNow() { return st.rec.t0 === null ? 0 : (performance.now() - st.rec.t0) / 1000; }
   // the notes to draw: the take so far, plus what is recorded and still held (so they show as they are played)
   function viewNotes() {
     if (!st.rec) return st.notes;
@@ -58,7 +67,7 @@
   function recTick() {
     if (!st.rec) return;
     draw(st.rec.offset + recNow());
-    $('count').textContent = 'Recording ' + Math.round(recNow()) + ' s';
+    $('count').textContent = st.rec.t0 === null ? 'Waiting for your first note…' : 'Recording ' + Math.round(recNow()) + ' s';
     st.rec.raf = requestAnimationFrame(recTick);
   }
   $('connect').onclick = function () {
@@ -71,10 +80,10 @@
 
   $('rec').onclick = function () {
     if (st.rec) return stopRec();
-    stopPlay(); hookInput();
-    checkpoint();
-    st.rec = { t0: performance.now(), open: {}, notes: [], offset: lengthOf(st.notes) };
-    $('rec').textContent = '⏹ Stop recording'; say('Recording. The notes show as you play. Stop when you are done.');
+    stopPunch(true); stopPlay(); hookInput();
+    checkpoint(); st.sel = -1;
+    st.rec = { t0: null, open: {}, notes: [], offset: lengthOf(st.notes) };
+    $('rec').textContent = '⏹ Stop recording'; say('Recording starts with your first note. Press Stop when you are done.');
     recTick();
   };
   function stopRec() {
@@ -102,38 +111,195 @@
     e.gain.setValueAtTime(0.35, t + Math.max(0.03, dur - 0.05)); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(e); e.connect(st.master); o.start(t); o.stop(t + dur + 0.05);
   }
-  function stopPlay() {
-    st.playing = false; if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0;
+  function hush() {
     if (st.ctx) { try { st.master.disconnect(); } catch (e) { /* gone */ } st.master = st.ctx.createGain(); st.master.gain.value = 0.5; st.master.connect(st.ctx.destination); }
-    draw();
+  }
+  function stopPlay() {
+    st.playing = false; st.ghost = null; if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0;
+    hush(); draw();
+  }
+  // play notes between two times (seconds into the take)
+  function playSpan(notes, from, to) {
+    var c = ensure();
+    st.t0 = c.currentTime + 0.1 - from;
+    notes.forEach(function (n) {
+      var a = Math.max(n.start, from), b = Math.min(n.start + n.dur, to);
+      if (b - a > 0.01) tone(st.t0 + a, 440 * Math.pow(2, (n.midi - 69) / 12), b - a);
+    });
+    st.endAt = st.t0 + to + 0.3; st.playing = true;
+    tick();
   }
   function play() {
     if (st.rec) stopRec();
+    stopPunch(true);
     if (!st.notes.length) return say('Nothing to play yet. Record, or open a MIDI file.');
-    stopPlay(); var c = ensure();
-    st.t0 = c.currentTime + 0.1;
-    st.notes.forEach(function (n) { tone(st.t0 + n.start, 440 * Math.pow(2, (n.midi - 69) / 12), n.dur); });
-    st.endAt = st.t0 + lengthOf(st.notes) + 0.3; st.playing = true;
-    tick();
+    stopPlay(); playSpan(st.notes, 0, lengthOf(st.notes));
   }
   function tick() {
     if (!st.playing) return;
     var now = st.ctx.currentTime;
     if (now > st.endAt) { stopPlay(); return; }
-    draw(now - st.t0);
+    draw(Math.max(0, now - st.t0));
     st.raf = requestAnimationFrame(tick);
   }
   $('play').onclick = play;
-  $('stop').onclick = function () { if (st.rec) stopRec(); stopPlay(); };
+  $('stop').onclick = function () { if (st.rec) stopRec(); stopPunch(true); stopPlay(); };
+
+  // ---- one bar: hear it, play it again, compare A (now) with B (the new take), keep one
+  function click(t, high) {
+    var o = st.ctx.createOscillator(), e = st.ctx.createGain();
+    o.frequency.value = high ? 1500 : 1000;
+    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.3, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(e); e.connect(st.master); o.start(t); o.stop(t + 0.1);
+  }
+  function selectBar(i) {
+    if (st.rec) return;
+    stopPunch(true); if (st.playing) stopPlay();
+    if (st.alt && st.alt.bar !== i) st.alt = null;
+    st.bar = i; draw();
+  }
+  function playBar(which) {
+    var i = st.bar; if (i < 0 || st.rec) return;
+    stopPunch(true); stopPlay();
+    var from = i * barSec(), notes = st.notes;
+    if (which === 'b') { if (!st.alt) return; notes = st.alt.notes; st.ghost = st.alt.notes; }
+    playSpan(notes, from, from + barSec());
+  }
+  function startPunch() {
+    if (st.bar < 0 || st.rec) return;
+    stopPlay(); stopPunch(true); hookInput();
+    var c = ensure(), b = beat(), lead = 4 * b, i;
+    st.alt = null; st.sel = -1;
+    st.punch = { bar: st.bar, t0: performance.now() + (lead + 0.1) * 1000, open: {}, notes: [], raf: 0 };
+    for (i = 0; i < 8; i++) click(c.currentTime + 0.1 + i * b, i % 4 === 0);
+    say('Listen to four clicks, then play bar ' + (st.bar + 1) + ' again.');
+    punchTick();
+  }
+  function punchNow() { return (performance.now() - st.punch.t0) / 1000; }
+  function punchInput(before, after) {
+    var p = st.punch, now = punchNow();
+    after.forEach(function (n) {
+      if (before.indexOf(n) < 0 && now > -beat() / 2 && now < barSec() - 0.05) p.open[n] = Math.max(0, now);
+    });
+    before.forEach(function (n) { if (after.indexOf(n) < 0 && p.open[n] !== undefined) closePunch(n, now); });
+  }
+  function closePunch(n, end) {
+    var p = st.punch, s = p.open[n]; delete p.open[n];
+    var e = Math.min(barSec(), end);
+    if (e - s > 0.02) p.notes.push({ midi: n, start: p.bar * barSec() + s, dur: e - s });
+  }
+  function punchTick() {
+    if (!st.punch) return;
+    var now = punchNow();
+    if (now >= barSec()) return stopPunch(false);
+    $('count').textContent = now < 0 ? 'Count in: ' + Math.min(4, Math.ceil(-now / beat())) : 'Play now';
+    st.ghost = st.punch.notes.concat(Object.keys(st.punch.open).map(function (k) {
+      return { midi: +k, start: st.punch.bar * barSec() + st.punch.open[k], dur: Math.max(0.05, now - st.punch.open[k]) };
+    }));
+    draw(st.punch.bar * barSec() + Math.max(0, now));
+    st.punch.raf = requestAnimationFrame(punchTick);
+  }
+  function stopPunch(cancel) {
+    var p = st.punch; if (!p) return;
+    if (!cancel) Object.keys(p.open).forEach(function (n) { closePunch(+n, barSec()); });
+    cancelAnimationFrame(p.raf); st.punch = null; st.ghost = null; $('count').textContent = '';
+    if (cancel) hush();
+    else if (p.notes.length) { st.alt = { bar: p.bar, notes: p.notes }; say('New take of bar ' + (p.bar + 1) + ' ready. Compare A and B, then choose.'); }
+    else say('Nothing was played, so bar ' + (p.bar + 1) + ' is unchanged.');
+    draw();
+  }
+  function useB() {
+    if (!st.alt) return;
+    var alt = st.alt; stopPlay(); checkpoint();
+    st.notes = st.notes.filter(function (n) { return barOf(n) !== alt.bar; }).concat(alt.notes);
+    st.sel = -1; save(); draw(); say('Bar ' + (alt.bar + 1) + ' now uses the new take. Undo goes back.');
+  }
+  $('barPlay').onclick = function () { playBar('a'); };
+  $('barRedo').onclick = startPunch;
+  $('barA').onclick = function () { playBar('a'); };
+  $('barB').onclick = function () { playBar('b'); };
+  $('barUse').onclick = useB;
+  $('barKeep').onclick = function () { stopPlay(); st.alt = null; draw(); say('Kept the original bar.'); };
+
+  // the bar buttons, and the tools for the selected bar and note
+  function barCount() { return Math.max(st.notes.length || st.rec ? 1 : 0, Math.ceil(lengthOf(viewNotes()) / barSec() - 0.02)); }
+  function panels() {
+    var n = barCount(), strip = $('bars');
+    if (st.bar >= n) st.bar = -1;
+    while (strip.children.length > n) strip.removeChild(strip.lastChild);
+    while (strip.children.length < n) (function (i) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'barBtn'; btn.textContent = 'Bar ' + (i + 1);
+      btn.onclick = function () { selectBar(i); };
+      btn.onpointerenter = function () { st.hover = i; if (!st.playing && !st.rec && !st.punch) draw(); };
+      btn.onpointerleave = function () { st.hover = -1; if (!st.playing && !st.rec && !st.punch) draw(); };
+      strip.appendChild(btn);
+    })(strip.children.length);
+    for (var i = 0; i < n; i++) strip.children[i].setAttribute('aria-pressed', String(i === st.bar));
+    $('barTools').hidden = st.bar < 0;
+    $('barName').textContent = st.bar < 0 ? '' : 'Bar ' + (st.bar + 1) + ':';
+    $('abTools').hidden = !(st.alt && st.alt.bar === st.bar);
+    var note = st.rec ? null : st.notes[st.sel];
+    // the note buttons are always there (only greyed), so choosing a note never moves the picture under a finger
+    ['up', 'down', 'shorter', 'longer', 'restAdd', 'restLess', 'restMore', 'del'].forEach(function (id) { $(id).disabled = !note; });
+    $('noteInfo').textContent = note ? nameOf(note.midi) + ' · ' + beatsText(note.dur) + ' long · rest before: ' + beatsText(gapBefore(note)) : 'No note chosen.';
+  }
+  var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function nameOf(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+  function beatsText(sec) { var b = Math.round(beatsOf(sec) * 100) / 100; return b + (b === 1 ? ' beat' : ' beats'); }
+
+  // ---- what to show while recording and editing
+  function showViews() {
+    ['wf', 'roll', 'score'].forEach(function (k) {
+      $('view-' + k).hidden = !st.view[k]; $('show-' + k).setAttribute('aria-pressed', String(!!st.view[k]));
+    });
+  }
+  ['wf', 'roll', 'score'].forEach(function (k) {
+    $('show-' + k).onclick = function () {
+      st.view[k] = !st.view[k];
+      if (!st.view.wf && !st.view.roll && !st.view.score) { st.view[k] = true; return say('At least one view stays on.'); }
+      try { localStorage.setItem('athena_studio_view', JSON.stringify(st.view)); } catch (e) { /* not kept */ }
+      showViews(); if (!st.rec && !st.punch) draw();
+    };
+  });
+  try { var v = JSON.parse(localStorage.getItem('athena_studio_view') || 'null'); if (v && (v.wf || v.roll || v.score)) st.view = { wf: !!v.wf, roll: !!v.roll, score: !!v.score }; } catch (e) { /* default */ }
+
+  // ---- the waterfall: recorded notes fall from the top as you play; on playback they fall onto the keys
+  var wf = $('wf'), wg = wf.getContext('2d'), WF = { H: 300, keys: 44, pps: 110 };
+  function drawWaterfall(now) {
+    var W = wf.parentNode.clientWidth, dpr = window.devicePixelRatio || 1, top = WF.H - WF.keys, lo = 48, hi = 83;
+    var notes = viewNotes().concat(st.ghost || []);
+    notes.forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
+    if (wf.width !== Math.round(W * dpr) || wf.height !== Math.round(WF.H * dpr)) { wf.width = Math.round(W * dpr); wf.height = Math.round(WF.H * dpr); }
+    wg.setTransform(dpr, 0, 0, dpr, 0, 0); wg.fillStyle = '#2f2d3d'; wg.fillRect(0, 0, W, WF.H);
+    var cw = W / (hi - lo + 1), live = !!st.rec, at = now !== undefined ? now : st.bar >= 0 ? st.bar * barSec() : 0, lit = {};
+    if (live) at = st.rec.offset + recNow();
+    notes.forEach(function (n) {
+      var y0, y1;
+      if (live) { y1 = (at - n.start) * WF.pps; y0 = (at - n.start - n.dur) * WF.pps; }
+      else { y1 = top - (n.start - at) * WF.pps; y0 = top - (n.start + n.dur - at) * WF.pps; }
+      if (n.start <= at + 0.02 && n.start + n.dur > at) lit[n.midi] = true;
+      y0 = Math.max(0, y0); y1 = Math.min(top, y1); if (y1 <= y0) return;
+      var fresh = !!st.ghost && st.ghost.indexOf(n) >= 0;
+      wg.globalAlpha = !fresh && barOf(n) === fadedBar() ? 0.3 : 1;
+      wg.fillStyle = fresh ? '#7fd6a6' : '#ff9e8a';
+      wg.fillRect((n.midi - lo) * cw + 1, y0, Math.max(2, cw - 2), y1 - y0);
+      wg.globalAlpha = 1;
+    });
+    for (var m = lo; m <= hi; m++) {
+      var black = [1, 3, 6, 8, 10].indexOf(m % 12) >= 0, x = (m - lo) * cw;
+      wg.fillStyle = lit[m] ? '#ffe08a' : black ? '#55516b' : '#fffdf7'; wg.fillRect(x, top, cw - 1, WF.keys);
+      if (m % 12 === 0) { wg.fillStyle = '#2f2d3d'; wg.font = '11px system-ui, sans-serif'; wg.fillText(nameOf(m), x + 2, WF.H - 6); }
+    }
+  }
 
   // ---- the piano roll
   function range() {
     var lo = 60, hi = 72;
-    viewNotes().forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
+    viewNotes().concat(st.ghost || []).forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
     return { lo: Math.max(0, lo - 2), hi: Math.min(127, hi + 2) };
   }
   function layout() {
-    var r = range(), end = Math.max(8, lengthOf(viewNotes()) + 2, st.rec ? st.rec.offset + recNow() + 2 : 0), W = Math.max(cv.parentNode.clientWidth, end * PXS);
+    var r = range(), end = Math.max(8, lengthOf(viewNotes()) + 2, barCount() * barSec(), st.rec ? st.rec.offset + recNow() + 2 : 0), W = Math.max(cv.parentNode.clientWidth, end * PXS);
     var H = (r.hi - r.lo + 1) * ROW;
     var dpr = sharp(W);
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -150,6 +316,22 @@
   function xOf(t) { return t * PXS; }
   function rowOf(m, L) { return (L.r.hi - m) * ROW; }
   function draw(now) {
+    panels();
+    if (st.view.wf) drawWaterfall(now);
+    if (st.view.roll) drawRoll(now);
+    if (st.view.score) drawScore(now);
+    if (now !== undefined && now >= 0) {
+      if (st.view.roll) follow(cv, xOf(now));
+      if (st.view.score) follow(sc, SC.lead + beatsOf(now) * SC.beatPx);
+    }
+  }
+  function shade(ctx, xFrom, xTo, h, i) {
+    ctx.fillStyle = i === st.bar ? 'rgba(120,150,255,.22)' : 'rgba(120,150,255,.12)'; ctx.fillRect(xFrom, 0, xTo - xFrom, h);
+  }
+  // the bar whose original notes are faded while a new take of it is on screen
+  function fadedBar() { return st.punch ? st.punch.bar : st.ghost && st.alt ? st.alt.bar : -1; }
+  function marked() { return [st.bar, st.hover].filter(function (i, k, a) { return i >= 0 && a.indexOf(i) === k; }); }
+  function drawRoll(now) {
     var L = layout(); g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); g.clearRect(0, 0, L.W, L.H);
     for (var m = L.r.lo; m <= L.r.hi; m++) {
       var y = rowOf(m, L);
@@ -158,18 +340,28 @@
     }
     var q = gridSec();
     if (q > 0) { g.fillStyle = COL.line; for (var t = 0; xOf(t) < L.W; t += q) g.fillRect(xOf(t), 0, 1, L.H); }
+    g.fillStyle = COL.c; for (var bx = 0; xOf(bx) < L.W; bx += barSec()) g.fillRect(xOf(bx), 0, 2, L.H);
+    marked().forEach(function (i) { shade(g, xOf(i * barSec()), xOf((i + 1) * barSec()), L.H, i); });
+    var chosen = st.rec ? null : st.notes[st.sel], gap = chosen ? gapBefore(chosen) : 0;
+    if (gap > 0.02) {
+      var gy = rowOf(chosen.midi, L) + 1;
+      g.fillStyle = 'rgba(47,45,61,.18)'; g.fillRect(xOf(chosen.start - gap), gy, xOf(gap) - 1, ROW - 2);
+    }
     viewNotes().forEach(function (n, i) {
       var x = xOf(n.start), w = Math.max(4, xOf(n.dur) - 2), y = rowOf(n.midi, L) + 1;
+      g.globalAlpha = barOf(n) === fadedBar() ? 0.3 : 1;
       g.fillStyle = i === st.sel ? COL.sel : COL.note; g.fillRect(x, y, w, ROW - 2);
       g.strokeStyle = COL.edge; g.lineWidth = 1.5; g.strokeRect(x, y, w, ROW - 2);
     });
+    g.globalAlpha = 1;
+    (st.ghost || []).forEach(function (n) {
+      g.fillStyle = '#7fd6a6'; g.fillRect(xOf(n.start), rowOf(n.midi, L) + 1, Math.max(4, xOf(n.dur) - 2), ROW - 2);
+    });
     if (now !== undefined && now >= 0) { g.fillStyle = COL.edge; g.fillRect(xOf(now), 0, 2, L.H); }
     if (st.rec) { g.fillStyle = 'rgba(255,158,138,.25)'; g.fillRect(0, 0, L.W, L.H); }
-    drawScore(now);
-    if (now !== undefined && now >= 0) { follow(cv, xOf(now)); follow(sc, SC.lead + beatsOf(now) * SC.beatPx); }
   }
 
-  // ---- the score sheet: the same notes on a treble staff (view only; edit on the roll). Sharps are used for black keys.
+  // ---- the score sheet: the same notes on a treble staff (tap a note or a bar to choose it). Sharps are used for black keys.
   var SC = { gap: 9, top: 40, beatPx: 56, lead: 44, H: 180 };
   var sc = $('score'), sg = sc.getContext('2d');
   var LET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], SHARP = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
@@ -187,7 +379,7 @@
   }
   function drawScore(now) {
     var notes = viewNotes(), endB = beatsOf(Math.max(lengthOf(notes), now > 0 ? now : 0)) + 4;
-    var W = Math.max(cv.parentNode.clientWidth, SC.lead + endB * SC.beatPx + 20), dpr = sharp(W);
+    var W = Math.max(sc.parentNode.clientWidth, SC.lead + endB * SC.beatPx + 20), dpr = sharp(W);
     if (sc.width !== Math.round(W * dpr) || sc.height !== Math.round(SC.H * dpr)) { sc.width = Math.round(W * dpr); sc.height = Math.round(SC.H * dpr); }
     sc.style.width = W + 'px'; sc.style.height = SC.H + 'px';
     sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, W, SC.H);
@@ -198,16 +390,20 @@
     for (var i = 0; i < 5; i++) { var y = SC.top + i * SC.gap; sg.beginPath(); sg.moveTo(8, y); sg.lineTo(W - 8, y); sg.stroke(); }
     sg.fillStyle = COL.edge; sg.font = (SC.gap * 4.4) + 'px serif'; sg.fillText('𝄞', 8, SC.top + 3.4 * SC.gap);
     for (var b = 0; b <= endB; b += 4) { sg.fillRect(X(b), SC.top, 1.5, 4 * SC.gap); }
+    marked().forEach(function (i) { shade(sg, X(i * 4), X(i * 4 + 4), SC.H, i); });
+    drawRests(notes, X);
     // notes
-    notes.forEach(function (n) {
+    notes.concat(st.ghost || []).forEach(function (n) {
+      var ink = st.ghost && st.ghost.indexOf(n) >= 0 ? '#2e9e68' : n === st.notes[st.sel] && !st.rec ? '#e0543c' : COL.edge;
+      sg.globalAlpha = (!st.ghost || st.ghost.indexOf(n) < 0) && barOf(n) === fadedBar() ? 0.3 : 1;
       var b = beatsOf(n.start), k = shape(beatsOf(n.dur)), x = X(b), y = yOf(n.midi), dp = dpos(n.midi), a, d;
-      sg.strokeStyle = COL.edge; sg.lineWidth = 1.2;
+      sg.strokeStyle = ink; sg.lineWidth = 1.2;
       for (d = E4 - 2; d >= dp; d -= 2) { sg.beginPath(); sg.moveTo(x - 9, yOfD(d)); sg.lineTo(x + 9, yOfD(d)); sg.stroke(); }
       for (a = E4 + 10; a <= dp; a += 2) { sg.beginPath(); sg.moveTo(x - 9, yOfD(a)); sg.lineTo(x + 9, yOfD(a)); sg.stroke(); }
-      if (SHARP[n.midi % 12]) { sg.fillStyle = COL.edge; sg.font = '15px serif'; sg.fillText('♯', x - 16, y + 5); }
+      if (SHARP[n.midi % 12]) { sg.fillStyle = ink; sg.font = '15px serif'; sg.fillText('♯', x - 16, y + 5); }
       sg.beginPath(); sg.ellipse(x, y, 5.5, 4, -0.3, 0, 6.283);
-      if (k.fill) { sg.fillStyle = COL.edge; sg.fill(); }
-      else { sg.fillStyle = '#fffdf7'; sg.fill(); sg.strokeStyle = COL.edge; sg.stroke(); }     // half and whole: hollow heads
+      if (k.fill) { sg.fillStyle = ink; sg.fill(); }
+      else { sg.fillStyle = '#fffdf7'; sg.fill(); sg.strokeStyle = ink; sg.stroke(); }     // half and whole: hollow heads
       if (k.stem) {
         var up = dp < 34;                                              // below the middle line: stem up
         var sx = up ? x + 5 : x - 5, ey = up ? y - 32 : y + 32;
@@ -219,8 +415,38 @@
         }
       }
     });
+    sg.globalAlpha = 1;
     if (now !== undefined && now >= 0) { sg.fillStyle = COL.edge; sg.fillRect(X(beatsOf(now)), SC.top - 10, 2, 4 * SC.gap + 20); }
   }
+  // silences of a third of a beat or more get rest signs, bar by bar
+  function drawRests(notes, X) {
+    var spans = notes.map(function (n) { return [beatsOf(n.start), beatsOf(n.start + n.dur)]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var end = 0;
+    spans.forEach(function (sp) { if (sp[0] - end >= 0.375) rests(end, sp[0], X); end = Math.max(end, sp[1]); });
+  }
+  function rests(from, to, X) {
+    var b = from, mid = SC.top + 2 * SC.gap;
+    while (to - b >= 0.375) {
+      var room = Math.min(to - b, (Math.floor(b / 4 + 1e-6) + 1) * 4 - b);
+      var len = room >= 3.9 ? 4 : room >= 1.9 ? 2 : room >= 0.9 ? 1 : room >= 0.375 ? 0.5 : room;
+      var x = X(b + len / 2) - 4;
+      sg.strokeStyle = sg.fillStyle = '#6b6880'; sg.lineWidth = 2;
+      if (len === 4) sg.fillRect(x, SC.top + SC.gap, 11, SC.gap / 2);
+      else if (len === 2) sg.fillRect(x, mid - SC.gap / 2, 11, SC.gap / 2);
+      else if (len === 1) { sg.beginPath(); sg.moveTo(x, mid - 13); sg.lineTo(x + 7, mid - 5); sg.lineTo(x + 1, mid + 2); sg.lineTo(x + 7, mid + 9); sg.quadraticCurveTo(x - 2, mid + 6, x + 3, mid + 14); sg.stroke(); }
+      else if (len === 0.5) { sg.beginPath(); sg.arc(x, mid - 4, 2.6, 0, 6.283); sg.fill(); sg.beginPath(); sg.moveTo(x, mid - 2); sg.quadraticCurveTo(x + 5, mid, x + 9, mid - 6); sg.lineTo(x + 3, mid + 12); sg.stroke(); }
+      b += len;
+    }
+  }
+  sc.addEventListener('click', function (e) {
+    if (st.rec || st.punch) return;
+    var r = sc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, found = -1;
+    st.notes.forEach(function (n, i) { if (Math.abs(x - (SC.lead + beatsOf(n.start) * SC.beatPx)) < 10 && Math.abs(y - yOf(n.midi)) < 9) found = i; });
+    if (found >= 0) { st.sel = found; draw(); return; }
+    var bar = Math.floor((x - SC.lead) / SC.beatPx / 4);
+    if (bar >= 0 && bar < barCount()) { st.sel = -1; selectBar(bar); }
+  });
+
   function hit(x, y) {
     var L = layout(), t = x / PXS, m = L.r.hi - Math.floor(y / ROW);
     for (var i = st.notes.length - 1; i >= 0; i--) {
@@ -229,50 +455,89 @@
     }
     return { i: -1, midi: m, t: t };
   }
-  function pt(e) { var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+  function pt(e) { var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top, cx: e.clientX, cy: e.clientY }; }
   cv.addEventListener('pointerdown', function (e) {
-    if (st.rec) return;
-    var p = pt(e), h = hit(p.x, p.y);
+    if (st.rec || st.punch) return;
+    var p = pt(e), h = hit(p.x, p.y), before = JSON.stringify(st.notes);
     if (h.i >= 0) {
       st.sel = h.i; var n = st.notes[h.i];
-      st.drag = { kind: h.edge ? 'len' : 'move', i: h.i, dt: p.x / PXS - n.start, before: JSON.stringify(st.notes) };
-      if (!st.undo) checkpoint();
+      st.drag = { kind: h.edge ? 'len' : e.shiftKey ? 'free' : 'pick', i: h.i, x: p.cx, y: p.cy, dt: p.x / PXS - n.start, midi: n.midi, dur: n.dur, before: before };
     } else {
       if (h.midi < 0 || h.midi > 127) return;
-      checkpoint();
       var q = gridSec() || 0.25;
       st.notes.push({ midi: h.midi, start: snap(h.t), dur: q });
       st.sel = st.notes.length - 1;
-      st.drag = { kind: 'move', i: st.sel, dt: 0 };
+      st.drag = { kind: 'free', i: st.sel, dt: 0, before: before };
     }
-    cv.setPointerCapture(e.pointerId); $('del').disabled = false; draw();
+    cv.setPointerCapture(e.pointerId); draw();
   });
   cv.addEventListener('pointermove', function (e) {
     if (!st.drag) return;
-    var p = pt(e), n = st.notes[st.drag.i], L = layout();
-    if (st.drag.kind === 'move') {
-      n.start = snap(p.x / PXS - st.drag.dt);
-      n.midi = Math.max(0, Math.min(127, L.r.hi - Math.floor(p.y / ROW)));
-    } else {
-      var end = snap(p.x / PXS); n.dur = Math.max(gridSec() || 0.05, end - n.start);
+    var p = pt(e), d = st.drag, n = st.notes[d.i], L = layout();
+    if (d.kind === 'pick') {                          // the first clear movement decides: up and down, or sideways
+      var dx = Math.abs(p.cx - d.x), dy = Math.abs(p.cy - d.y);
+      if (Math.max(dx, dy) < 6) return;
+      d.kind = dy >= dx ? 'pitch' : 'stretch';
     }
+    if (d.kind === 'pitch') n.midi = Math.max(0, Math.min(127, d.midi - Math.round((p.cy - d.y) / ROW)));
+    else if (d.kind === 'stretch') { var q = gridSec(), len = d.dur + (p.cx - d.x) / PXS; n.dur = Math.max(q || 0.05, q ? Math.round(len / q) * q : len); }
+    else if (d.kind === 'len') { var end = snap(p.x / PXS); n.dur = Math.max(gridSec() || 0.05, end - n.start); }
+    else { n.start = snap(p.x / PXS - d.dt); n.midi = Math.max(0, Math.min(127, L.r.hi - Math.floor(p.y / ROW))); }
     draw();
   });
   function endDrag() {
     if (!st.drag) return;
-    st.drag = null; save(); draw();
+    var before = st.drag.before; st.drag = null;
+    if (before !== JSON.stringify(st.notes)) { st.undo = before; st.alt = null; $('undo').disabled = false; save(); }
+    draw();
   }
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
 
-  // ---- editing buttons
+  // ---- editing buttons and arrow keys
+  function selected() { return st.rec || st.punch ? null : st.notes[st.sel]; }
+  function stepSec() { return gridSec() || beat() / 4; }
+  function gapBefore(note) {
+    var end = 0;
+    st.notes.forEach(function (n) { if (n.start < note.start - 0.001) end = Math.max(end, n.start + n.dur); });
+    return Math.max(0, note.start - end);
+  }
+  function edit(change) {
+    var n = selected(); if (!n) return;
+    var before = JSON.stringify(st.notes);
+    change(n);
+    if (before !== JSON.stringify(st.notes)) { st.undo = before; st.alt = null; $('undo').disabled = false; save(); }
+    draw();
+  }
+  function pitch(d) { edit(function (n) { n.midi = Math.max(0, Math.min(127, n.midi + d)); }); }
+  function stretch(d) { edit(function (n) { n.dur = Math.max(stepSec(), n.dur + d * stepSec()); }); }
+  // a rest in front of a note pushes it, and everything after it, later; taking rest away pulls them back
+  function shiftFrom(n, by) {
+    var from = n.start - 0.001;
+    st.notes.forEach(function (m) { if (m.start >= from) m.start = Math.round((m.start + by) * 1000) / 1000; });
+  }
+  $('up').onclick = function () { pitch(1); };
+  $('down').onclick = function () { pitch(-1); };
+  $('shorter').onclick = function () { stretch(-1); };
+  $('longer').onclick = function () { stretch(1); };
+  $('restAdd').onclick = function () { edit(function (n) { shiftFrom(n, beat()); }); };
+  $('restMore').onclick = function () { edit(function (n) { shiftFrom(n, stepSec()); }); };
+  $('restLess').onclick = function () {
+    var n = selected(); if (!n) return;
+    var d = Math.min(stepSec(), gapBefore(n));
+    if (d < 0.001) return say('There is no rest in front of this note to take away.');
+    edit(function (m) { shiftFrom(m, -d); });
+  };
   function delSel() {
-    if (st.sel < 0 || st.rec) return;
-    checkpoint(); st.notes.splice(st.sel, 1); st.sel = -1; $('del').disabled = true; save(); draw(); say('Note deleted.');
+    if (!selected()) return;
+    checkpoint(); st.notes.splice(st.sel, 1); st.sel = -1; save(); draw(); say('Note deleted.');
   }
   $('del').onclick = delSel;
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); delSel(); }
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
+    var act = { ArrowUp: [pitch, 1], ArrowDown: [pitch, -1], ArrowLeft: [stretch, -1], ArrowRight: [stretch, 1] }[e.key];
+    if (act && selected()) { e.preventDefault(); act[0](act[1]); }
   });
   // Bake: every note onto the grid, short bits dropped, in time order. The baked take is what plays back and downloads.
   $('bake').onclick = function () {
@@ -282,7 +547,7 @@
     var q = gridSec() || 0.05;
     st.notes.forEach(function (n) { var end = snap(n.start + n.dur); n.start = snap(n.start); n.dur = Math.max(q, end - n.start); });
     st.notes = st.notes.filter(function (n) { return n.dur > 0.01; }).sort(function (a, b) { return a.start - b.start; });
-    st.sel = -1; $('del').disabled = true; save(); draw();
+    st.sel = -1; save(); draw();
     say('Baked: ' + st.notes.length + ' notes on the grid. Play back hears this take. Undo goes back.');
   };
   function octave(d) {
@@ -295,9 +560,9 @@
   $('oDown').onclick = function () { octave(-12); };
   $('clear').onclick = function () {
     if (!st.notes.length) return;
-    checkpoint(); st.notes = []; st.sel = -1; $('del').disabled = true; save(); draw(); say('The take is cleared. Undo brings it back.');
+    checkpoint(); st.notes = []; st.sel = -1; save(); draw(); say('The take is cleared. Undo brings it back.');
   };
-  $('bpm').onchange = function (e) { st.bpm = Math.max(30, Math.min(300, +e.target.value || 100)); e.target.value = st.bpm; save(); draw(); };
+  $('bpm').onchange = function (e) { stopPunch(true); st.alt = null; st.bpm = Math.max(30, Math.min(300, +e.target.value || 100)); e.target.value = st.bpm; save(); draw(); };
   $('grid').onchange = function (e) { st.grid = +e.target.value; save(); draw(); };
 
   // ---- MIDI file in and out
@@ -326,7 +591,7 @@
         Object.keys(open).forEach(function (k) { notes.push({ midi: +k, start: open[k], dur: last + 0.5 - open[k] }); });
         notes = notes.filter(function (n) { return n.dur > 0.01; });
         if (!notes.length) throw new Error('No notes were found in it.');
-        checkpoint(); st.notes = notes; st.sel = -1; $('del').disabled = true; save(); draw();
+        checkpoint(); st.notes = notes; st.sel = -1; save(); draw();
         say(notes.length + ' notes opened from ' + f.name + '. Reshape them here.');
       } catch (err) { say('This file could not be read. ' + (err.message || err)); }
       e.target.value = '';
@@ -336,6 +601,6 @@
 
   window.addEventListener('resize', function () { draw(); });
   window.addEventListener('pagehide', function () { if (st.rec) stopRec(); });
-  load(); draw();
+  load(); showViews(); draw();
   if (!st.notes.length) say('Connect the keyboard and press Record, or open a MIDI file.');
 })();

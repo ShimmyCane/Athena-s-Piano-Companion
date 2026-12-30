@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Play along</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎼%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=0.6.0">
-<link rel="stylesheet" href="css/companion.css?v=0.6.0">
-<link rel="stylesheet" href="css/pages.css?v=0.6.0">
-<link rel="stylesheet" href="css/play.css?v=0.6.0">
-<link rel="stylesheet" href="css/studio.css?v=0.6.0">
+<link rel="stylesheet" href="css/app.css?v=0.7.0">
+<link rel="stylesheet" href="css/companion.css?v=0.7.0">
+<link rel="stylesheet" href="css/pages.css?v=0.7.0">
+<link rel="stylesheet" href="css/play.css?v=0.7.0">
+<link rel="stylesheet" href="css/studio.css?v=0.7.0">
 </head>
 <body class="alongPage">
 <header class="bar">
@@ -43,6 +43,11 @@
     <button id="st-undo" class="btn" type="button" disabled>↶ Undo</button>
     <button id="st-close" class="btn" type="button">🎼 Back to the keys</button>
   </div>
+  <div class="row"><label for="st-name">Name of this take</label><input id="st-name" type="text" maxlength="60" placeholder="Name your song" autocomplete="off"></div>
+  <div class="row">
+    <button id="st-check" class="btn" type="button" aria-pressed="false">🔵 Check notes</button>
+    <button id="st-nextMark" class="btn" type="button" hidden>Next blue note ⏭</button>
+  </div>
   <p id="st-msg" class="msg" aria-live="polite"></p>
   <p class="hint" id="st-count" aria-live="polite"></p>
 </section>
@@ -57,7 +62,7 @@
 
 <section class="stCard" id="st-view-score">
   <p class="hint">Score. Tap a note or a bar to choose it.</p>
-  <div class="scroll"><canvas id="st-score" aria-label="Score sheet: the take on a treble staff"></canvas></div>
+  <div class="scroll sheet"><canvas id="st-score" aria-label="Score sheet: the take on a treble staff"></canvas></div>
 </section>
 
 <section class="stCard">
@@ -65,8 +70,11 @@
   <div class="bars" id="st-bars"></div>
   <div class="row" id="st-barTools" hidden>
     <strong id="st-barName"></strong>
-    <button id="st-barPlay" class="btn" type="button">▶ Play bar</button>
+    <button id="st-barPlay" class="btn" type="button">▶ Play from here</button>
+    <button id="st-loop" class="btn" type="button" aria-pressed="false">🔁 Loop</button>
+    <label for="st-loopTo">through</label><select id="st-loopTo"></select>
     <button id="st-barRedo" class="btn rec" type="button">⏺ Play it again</button>
+    <button id="st-barDel" class="btn" type="button">🗑 Delete bar</button>
     <span class="row" id="st-abTools" hidden>
       <button id="st-barA" class="btn" type="button">▶ A original</button>
       <button id="st-barB" class="btn stBig" type="button">▶ B new</button>
@@ -79,6 +87,8 @@
 <section class="stCard">
   <p class="msg" id="st-noteInfo">No note chosen.</p>
   <div class="row" id="st-noteTools">
+    <button id="st-prev" class="btn" type="button">⏮ Previous note</button>
+    <button id="st-next" class="btn" type="button">Next note ⏭</button>
     <button id="st-up" class="btn" type="button" disabled>▲ Higher</button>
     <button id="st-down" class="btn" type="button" disabled>▼ Lower</button>
     <button id="st-shorter" class="btn" type="button" disabled>◀ Shorter</button>
@@ -91,7 +101,7 @@
   <div class="row">
     <button id="st-bake" class="btn stBig" type="button">✅ Bake the take</button>
   </div>
-  <p class="hint">Tap a note to choose it. Drag it up or down for pitch, left or right for length (hold Shift to move it freely). Arrow keys do the same. Tap empty space on the grid to add a note.</p>
+  <p class="hint">Tap a note to choose it. Drag it up or down for pitch, left or right for length (hold Shift to move it freely). Arrow keys: left and right go to the next note, up and down change pitch, Shift + left or right changes length. Tap empty space on the grid to add a note.</p>
 </section>
 </div>
 <div id="st-home" hidden>
@@ -125,17 +135,17 @@
     </div>
   </div>
 </div>
-<script src="js/app.js?v=0.6.0"></script>
-<script src="js/family.js?v=0.6.0"></script>
-<script src="js/store.js?v=0.6.0"></script>
-<script src="js/notes.js?v=0.6.0"></script>
-<script src="js/chrome.js?v=0.6.0"></script>
-<script src="js/cues.js?v=0.6.0"></script>
-<script src="js/midiin.js?v=0.6.0"></script>
-<script src="js/listen.js?v=0.6.0"></script>
-<script src="sing/play%20along/js/smf.js?v=0.6.0"></script>
-<script src="sing/play%20along/js/smfwrite.js?v=0.6.0"></script>
-<script src="js/studio.js?v=0.6.0"></script>
-<script src="js/keys.js?v=0.6.0"></script>
+<script src="js/app.js?v=0.7.0"></script>
+<script src="js/family.js?v=0.7.0"></script>
+<script src="js/store.js?v=0.7.0"></script>
+<script src="js/notes.js?v=0.7.0"></script>
+<script src="js/chrome.js?v=0.7.0"></script>
+<script src="js/cues.js?v=0.7.0"></script>
+<script src="js/midiin.js?v=0.7.0"></script>
+<script src="js/listen.js?v=0.7.0"></script>
+<script src="sing/play%20along/js/smf.js?v=0.7.0"></script>
+<script src="sing/play%20along/js/smfwrite.js?v=0.7.0"></script>
+<script src="js/studio.js?v=0.7.0"></script>
+<script src="js/keys.js?v=0.7.0"></script>
 </body>
 </html>

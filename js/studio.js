@@ -7,9 +7,10 @@
   var $ = function (id) { return document.getElementById('st-' + id); };
   var root = document.getElementById('studio'), prevHeld = [], timers = [], sounding = {}, outName = '';
   var KEY = 'athena_studio_take', PXS = 90, ROW = 14, KEEP = 'athena_studio_undo';
+  var BLUE = '#1f5fd6';
   var COL = { note: '#ffd0b5', sel: '#ff9e8a', edge: '#2f2d3d', line: '#e7dfd0', c: '#b9ad98' };
   var st = { notes: [], bpm: 100, grid: 0.25, sel: -1, drag: null, rec: null, ctx: null, master: null, raf: 0, playing: false, t0: 0, endAt: 0, undo: null,
-    bar: -1, hover: -1, punch: null, alt: null, ghost: null, view: { wf: false, roll: true, score: true } };
+    bar: -1, hover: -1, name: '', loop: false, loopTo: 0, again: false, check: false, marks: {}, sheet: null, punch: null, alt: null, ghost: null, view: { wf: false, roll: true, score: true } };
   var cv = $('roll'), g = cv.getContext('2d');
 
   function say(t) { $('msg').textContent = t || ''; }
@@ -22,10 +23,10 @@
   function barOf(n) { return Math.floor((n.start + beat() / 8) / barSec()); }
 
   // ---- keep the take on this device (one undo step)
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ notes: st.notes, bpm: st.bpm, grid: st.grid })); } catch (e) { /* storage full or off */ } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ name: st.name, notes: st.notes, bpm: st.bpm, grid: st.grid })); } catch (e) { /* storage full or off */ } }
   function load() {
-    try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Array.isArray(o.notes)) { st.notes = o.notes; st.bpm = o.bpm || 100; st.grid = o.grid != null ? o.grid : 0.25; } } catch (e) { /* start empty */ }
-    $('bpm').value = st.bpm; $('grid').value = String(st.grid);
+    try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Array.isArray(o.notes)) { st.notes = o.notes; st.name = o.name || ''; st.bpm = o.bpm || 100; st.grid = o.grid != null ? o.grid : 0.25; } } catch (e) { /* start empty */ }
+    $('name').value = st.name; $('bpm').value = st.bpm; $('grid').value = String(st.grid);
   }
   function checkpoint() { st.undo = JSON.stringify(st.notes); $('undo').disabled = false; st.alt = null; }
   $('undo').onclick = function () {
@@ -105,7 +106,8 @@
     if (!r.notes.length) { say('Nothing was played. Undo brings back the old take.'); return; }
     st.notes = st.notes.concat(r.notes);
     st.notes.forEach(function (n) { n.start = Math.round(n.start * 1000) / 1000; });
-    save(); draw(); say(r.notes.length + (r.notes.length === 1 ? ' note' : ' notes') + ' recorded. Reshape them here.');
+    save(); draw(); sc.parentNode.scrollTop = 0;
+    say(r.notes.length + (r.notes.length === 1 ? ' note' : ' notes') + ' recorded. Name the take, then reshape it here.');
   }
 
   // ---- playback (the page's own tones)
@@ -133,11 +135,11 @@
     if (st.ctx) { try { st.master.disconnect(); } catch (e) { /* gone */ } st.master = st.ctx.createGain(); st.master.gain.value = 0.5; st.master.connect(st.ctx.destination); }
   }
   function stopPlay() {
-    st.playing = false; st.ghost = null; if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0;
+    st.playing = false; st.again = false; st.ghost = null; if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0;
     hush(); draw();
   }
   // play notes between two times (seconds into the take)
-  function playSpan(notes, from, to) {
+  function playSpan(notes, from, to, again) {
     var c = ensure(), o = midiOut();
     if (outName && !o) say('The MIDI output is not connected, so this plays on the computer.');
     st.t0 = c.currentTime + 0.1 - from;
@@ -146,19 +148,33 @@
       if (b - a <= 0.01) return;
       if (o) sendNote(o, n.midi, st.t0 + a, st.t0 + b); else tone(st.t0 + a, 440 * Math.pow(2, (n.midi - 69) / 12), b - a);
     });
-    st.endAt = st.t0 + to + 0.3; st.playing = true;
+    st.again = !!again; st.endAt = st.t0 + to + (again ? 0 : 0.3); st.playing = true;
     tick();
   }
+  // Play back runs to the end of the take. With Loop on, it goes round the chosen bars until Stop.
   function play() {
     if (st.rec) stopRec();
     stopPunch(true);
     if (!st.notes.length) return say('Nothing to play yet. Record, or open a MIDI file.');
-    stopPlay(); playSpan(st.notes, 0, lengthOf(st.notes));
+    stopPlay();
+    if (st.loop && st.bar >= 0) playLoop(); else playSpan(st.notes, 0, lengthOf(st.notes));
+  }
+  function playLoop() {
+    var from = st.bar * barSec(), to = (Math.max(st.bar, st.loopTo) + 1) * barSec();
+    playSpan(st.notes, from, to, true);
+  }
+  function playFrom() {
+    if (st.bar < 0 || st.rec) return;
+    stopPunch(true); stopPlay();
+    if (st.loop) playLoop(); else playSpan(st.notes, st.bar * barSec(), lengthOf(st.notes));
   }
   function tick() {
     if (!st.playing) return;
     var now = st.ctx.currentTime;
-    if (now > st.endAt) { stopPlay(); return; }
+    if (now > st.endAt) {
+      if (st.again && st.loop && st.bar >= 0) playLoop(); else stopPlay();
+      return;
+    }
     draw(Math.max(0, now - st.t0));
     st.raf = requestAnimationFrame(tick);
   }
@@ -174,9 +190,9 @@
   }
   function selectBar(i) {
     if (st.rec) return;
-    stopPunch(true); if (st.playing) stopPlay();
+    stopPunch(true); if (st.ghost) stopPlay();   // choosing a bar never stops the take playing
     if (st.alt && st.alt.bar !== i) st.alt = null;
-    st.bar = i; draw();
+    st.bar = i; st.loopTo = Math.max(i, st.loopTo); draw();
   }
   function playBar(which) {
     var i = st.bar; if (i < 0 || st.rec) return;
@@ -234,7 +250,25 @@
     st.notes = st.notes.filter(function (n) { return barOf(n) !== alt.bar; }).concat(alt.notes);
     st.sel = -1; save(); draw(); say('Bar ' + (alt.bar + 1) + ' now uses the new take. Undo goes back.');
   }
-  $('barPlay').onclick = function () { playBar('a'); };
+  $('barPlay').onclick = playFrom;
+  $('loop').onclick = function () {
+    st.loop = !st.loop; st.loopTo = Math.max(st.bar, 0); draw();
+    if (st.loop) { stopPlay(); playLoop(); } else st.again = false;
+  };
+  $('loopTo').onchange = function (e) { st.loopTo = +e.target.value; draw(); };
+  // a deleted bar goes, and what came after it moves back to close the gap
+  function delBar() {
+    var i = st.bar; if (i < 0 || st.rec) return;
+    stopPunch(true); stopPlay(); checkpoint();
+    var len = barSec(), from = i * len;
+    st.notes = st.notes.filter(function (n) { return barOf(n) !== i; });
+    st.notes.forEach(function (n) {
+      if (barOf(n) > i) n.start = Math.max(0, Math.round((n.start - len) * 1000) / 1000);
+      else if (n.start + n.dur > from) n.dur = Math.max(0.05, from - n.start);
+    });
+    st.sel = -1; st.bar = -1; st.loop = false; save(); draw(); say('Bar ' + (i + 1) + ' deleted. Undo brings it back.');
+  }
+  $('barDel').onclick = delBar;
   $('barRedo').onclick = startPunch;
   $('barA').onclick = function () { playBar('a'); };
   $('barB').onclick = function () { playBar('b'); };
@@ -256,12 +290,23 @@
     })(strip.children.length);
     for (var i = 0; i < n; i++) strip.children[i].setAttribute('aria-pressed', String(i === st.bar));
     $('barTools').hidden = st.bar < 0;
+    $('loop').setAttribute('aria-pressed', String(st.loop));
+    var to = $('loopTo');
+    if (st.bar >= 0) {
+      var key = st.bar + ':' + n;
+      if (to.dataset.key !== key) {
+        to.dataset.key = key; to.textContent = '';
+        for (var j = st.bar; j < n; j++) { var op = document.createElement('option'); op.value = j; op.textContent = 'Bar ' + (j + 1); to.appendChild(op); }
+      }
+      to.value = String(Math.min(n - 1, Math.max(st.bar, st.loopTo)));
+    }
+    st.marks = st.check && !st.rec ? problems() : {};
     $('barName').textContent = st.bar < 0 ? '' : 'Bar ' + (st.bar + 1) + ':';
     $('abTools').hidden = !(st.alt && st.alt.bar === st.bar);
     var note = st.rec ? null : st.notes[st.sel];
     // the note buttons are always there (only greyed), so choosing a note never moves the picture under a finger
     ['up', 'down', 'shorter', 'longer', 'restAdd', 'restLess', 'restMore', 'del'].forEach(function (id) { $(id).disabled = !note; });
-    $('noteInfo').textContent = note ? nameOf(note.midi) + ' · ' + beatsText(note.dur) + ' long · rest before: ' + beatsText(gapBefore(note)) : 'No note chosen.';
+    $('noteInfo').textContent = note ? nameOf(note.midi) + ' · ' + beatsText(note.dur) + ' long · rest before: ' + beatsText(gapBefore(note)) + (st.marks[st.sel] ? ' · 🔵 ' + st.marks[st.sel] : '') : 'No note chosen.';
   }
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   function nameOf(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
@@ -343,11 +388,11 @@
     if (st.view.score) drawScore(now);
     if (now !== undefined && now >= 0) {
       if (st.view.roll) follow(cv, xOf(now));
-      if (st.view.score) follow(sc, SC.lead + beatsOf(now) * SC.beatPx);
+      if (st.view.score) followScore(beatsOf(now));
     }
   }
-  function shade(ctx, xFrom, xTo, h, i) {
-    ctx.fillStyle = i === st.bar ? 'rgba(120,150,255,.22)' : 'rgba(120,150,255,.12)'; ctx.fillRect(xFrom, 0, xTo - xFrom, h);
+  function shade(ctx, xFrom, xTo, y, h, i) {
+    ctx.fillStyle = i === st.bar ? 'rgba(120,150,255,.22)' : 'rgba(120,150,255,.12)'; ctx.fillRect(xFrom, y, xTo - xFrom, h);
   }
   // the bar whose original notes are faded while a new take of it is on screen
   function fadedBar() { return st.punch ? st.punch.bar : st.ghost && st.alt ? st.alt.bar : -1; }
@@ -362,7 +407,7 @@
     var q = gridSec();
     if (q > 0) { g.fillStyle = COL.line; for (var t = 0; xOf(t) < L.W; t += q) g.fillRect(xOf(t), 0, 1, L.H); }
     g.fillStyle = COL.c; for (var bx = 0; xOf(bx) < L.W; bx += barSec()) g.fillRect(xOf(bx), 0, 2, L.H);
-    marked().forEach(function (i) { shade(g, xOf(i * barSec()), xOf((i + 1) * barSec()), L.H, i); });
+    marked().forEach(function (i) { shade(g, xOf(i * barSec()), xOf((i + 1) * barSec()), 0, L.H, i); });
     var chosen = st.rec ? null : st.notes[st.sel], gap = chosen ? gapBefore(chosen) : 0;
     if (gap > 0.02) {
       var gy = rowOf(chosen.midi, L) + 1;
@@ -373,6 +418,7 @@
       g.globalAlpha = barOf(n) === fadedBar() ? 0.3 : 1;
       g.fillStyle = i === st.sel ? COL.sel : COL.note; g.fillRect(x, y, w, ROW - 2);
       g.strokeStyle = COL.edge; g.lineWidth = 1.5; g.strokeRect(x, y, w, ROW - 2);
+      if (st.marks[i]) { g.fillStyle = BLUE; g.fillRect(x, y + ROW - 4, Math.max(12, w), 4); }
     });
     g.globalAlpha = 1;
     (st.ghost || []).forEach(function (n) {
@@ -383,7 +429,7 @@
   }
 
   // ---- the score sheet: the same notes on a treble staff (tap a note or a bar to choose it). Sharps are used for black keys.
-  var SC = { gap: 9, top: 40, beatPx: 56, lead: 44, H: 180 };
+  var SC = { gap: 9, top: 40, beatPx: 56, lead: 44 };
   var sc = $('score'), sg = sc.getContext('2d');
   var LET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], SHARP = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
   function dpos(m) { return Math.floor(m / 12) * 7 + LET[m % 12]; }   // staff step: C0 = 0, each letter one step
@@ -398,26 +444,51 @@
     if (beats >= 0.375) return { fill: true, stem: true, flags: 1 };
     return { fill: true, stem: true, flags: 2 };
   }
+  // While recording the score is one long line that turns along. Otherwise it is a sheet: lines of bars under each
+  // other, made smaller as the song grows, so that the whole song is on screen.
+  function sheetLayout(notes, now) {
+    var box = sc.parentNode, W = box.clientWidth, hi = E4 + 8, lo = E4;
+    notes.forEach(function (n) { var d = dpos(n.midi); hi = Math.max(hi, d); lo = Math.min(lo, d); });
+    SC.top = Math.max(40, (hi - E4 - 8) * SC.gap / 2 + 36);
+    var H = SC.top + 4 * SC.gap + Math.max(56, (E4 - lo) * SC.gap / 2 + 30);
+    if (st.rec) {
+      var endB = beatsOf(Math.max(lengthOf(notes), now > 0 ? now : 0)) + 4;
+      return { line: true, s: 1, H: H, W: Math.max(W, SC.lead + endB * 56 + 20), beatPx: 56, per: 1e6, rows: 1 };
+    }
+    var bars = Math.max(1, barCount()), room = window.innerHeight * 0.75, s, lw, per, rows;
+    [1, 0.85, 0.7, 0.55].some(function (f) {
+      s = f; lw = W / f; per = Math.max(1, Math.floor((lw - SC.lead - 16) / 208)); per = Math.min(per, Math.max(2, bars));
+      rows = Math.ceil(bars / per); return rows * H * f <= room;
+    });
+    return { line: false, s: s, H: H, W: lw, beatPx: (lw - SC.lead - 16) / (per * 4), per: per * 4, rows: rows };
+  }
+  // where a beat is on the sheet: along its line, and how far down that line starts
+  function at(beat) {
+    var L = st.sheet, row = L.line ? 0 : Math.max(0, Math.min(L.rows - 1, Math.floor((beat + 0.125) / L.per)));
+    return { x: SC.lead + (beat - (L.line ? 0 : row * L.per)) * L.beatPx, y: row * L.H };
+  }
   function drawScore(now) {
-    var notes = viewNotes(), endB = beatsOf(Math.max(lengthOf(notes), now > 0 ? now : 0)) + 4;
-    var W = Math.max(sc.parentNode.clientWidth, SC.lead + endB * SC.beatPx + 20), dpr = sharp(W);
-    if (sc.width !== Math.round(W * dpr) || sc.height !== Math.round(SC.H * dpr)) { sc.width = Math.round(W * dpr); sc.height = Math.round(SC.H * dpr); }
-    sc.style.width = W + 'px'; sc.style.height = SC.H + 'px';
-    sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, W, SC.H);
-    sg.fillStyle = '#fffdf7'; sg.fillRect(0, 0, W, SC.H);
-    function X(b) { return SC.lead + b * SC.beatPx; }
-    // five lines, a clef sign, and a bar line every four beats
-    sg.strokeStyle = COL.edge; sg.lineWidth = 1;
-    for (var i = 0; i < 5; i++) { var y = SC.top + i * SC.gap; sg.beginPath(); sg.moveTo(8, y); sg.lineTo(W - 8, y); sg.stroke(); }
-    sg.fillStyle = COL.edge; sg.font = (SC.gap * 4.4) + 'px serif'; sg.fillText('𝄞', 8, SC.top + 3.4 * SC.gap);
-    for (var b = 0; b <= endB; b += 4) { sg.fillRect(X(b), SC.top, 1.5, 4 * SC.gap); }
-    marked().forEach(function (i) { shade(sg, X(i * 4), X(i * 4 + 4), SC.H, i); });
-    drawRests(notes, X);
-    // notes
-    notes.concat(st.ghost || []).forEach(function (n) {
+    var notes = viewNotes(), L = st.sheet = sheetLayout(notes, now), W = L.W * L.s, H = L.rows * L.H * L.s, dpr = sharp(W);
+    if (sc.width !== Math.round(W * dpr) || sc.height !== Math.round(H * dpr)) { sc.width = Math.round(W * dpr); sc.height = Math.round(H * dpr); }
+    sc.style.width = W + 'px'; sc.style.height = H + 'px';
+    sg.setTransform(dpr * L.s, 0, 0, dpr * L.s, 0, 0); sg.fillStyle = '#fffdf7'; sg.fillRect(0, 0, L.W, L.rows * L.H);
+    // on each line: five lines, a clef sign, and a bar line every four beats
+    var last = L.line ? Math.ceil((L.W - SC.lead) / L.beatPx / 4) * 4 : L.per;
+    for (var row = 0; row < L.rows; row++) {
+      var y0 = row * L.H;
+      sg.strokeStyle = COL.edge; sg.lineWidth = 1;
+      for (var i = 0; i < 5; i++) { var y = y0 + SC.top + i * SC.gap; sg.beginPath(); sg.moveTo(8, y); sg.lineTo(L.W - 8, y); sg.stroke(); }
+      sg.fillStyle = COL.edge; sg.font = (SC.gap * 4.4) + 'px serif'; sg.fillText('𝄞', 8, y0 + SC.top + 3.4 * SC.gap);
+      for (var b = L.line ? 0 : 4; b < last + (L.line ? 1 : 0); b += 4) sg.fillRect(SC.lead + b * L.beatPx - 13, y0 + SC.top, 1.5, 4 * SC.gap);
+      if (!L.line) { sg.fillRect(SC.lead + last * L.beatPx - 13, y0 + SC.top, 1.5, 4 * SC.gap); sg.font = '12px system-ui, sans-serif'; sg.fillText(String(row * L.per / 4 + 1), SC.lead - 4, y0 + SC.top - 8); }
+    }
+    marked().forEach(function (i) { var p = at(i * 4); shade(sg, p.x, p.x + 4 * L.beatPx, p.y, L.H, i); });
+    drawRests(notes);
+    notes.concat(st.ghost || []).forEach(function (n, idx) {
       var ink = st.ghost && st.ghost.indexOf(n) >= 0 ? '#2e9e68' : n === st.notes[st.sel] && !st.rec ? '#e0543c' : COL.edge;
+      var p = at(beatsOf(n.start)), k = shape(beatsOf(n.dur)), x = p.x, y = yOf(n.midi), dp = dpos(n.midi), a, d;
+      sg.save(); sg.translate(0, p.y);
       sg.globalAlpha = (!st.ghost || st.ghost.indexOf(n) < 0) && barOf(n) === fadedBar() ? 0.3 : 1;
-      var b = beatsOf(n.start), k = shape(beatsOf(n.dur)), x = X(b), y = yOf(n.midi), dp = dpos(n.midi), a, d;
       sg.strokeStyle = ink; sg.lineWidth = 1.2;
       for (d = E4 - 2; d >= dp; d -= 2) { sg.beginPath(); sg.moveTo(x - 9, yOfD(d)); sg.lineTo(x + 9, yOfD(d)); sg.stroke(); }
       for (a = E4 + 10; a <= dp; a += 2) { sg.beginPath(); sg.moveTo(x - 9, yOfD(a)); sg.lineTo(x + 9, yOfD(a)); sg.stroke(); }
@@ -426,7 +497,7 @@
       if (k.fill) { sg.fillStyle = ink; sg.fill(); }
       else { sg.fillStyle = '#fffdf7'; sg.fill(); sg.strokeStyle = ink; sg.stroke(); }     // half and whole: hollow heads
       if (k.stem) {
-        var up = dp < 34;                                              // below the middle line: stem up
+        var up = dp < E4 + 4;                                              // below the middle line: stem up
         var sx = up ? x + 5 : x - 5, ey = up ? y - 32 : y + 32;
         sg.beginPath(); sg.moveTo(sx, y); sg.lineTo(sx, ey); sg.stroke();
         for (var f = 0; f < k.flags; f++) {                            // flags, one per halving of the note
@@ -435,37 +506,47 @@
           sg.stroke();
         }
       }
+      if (st.marks[idx]) { sg.fillStyle = BLUE; sg.fillRect(x - 8, y + 7, 16, 3.5); }
+      sg.restore();
     });
-    sg.globalAlpha = 1;
-    if (now !== undefined && now >= 0) { sg.fillStyle = COL.edge; sg.fillRect(X(beatsOf(now)), SC.top - 10, 2, 4 * SC.gap + 20); }
+    if (now !== undefined && now >= 0) { var c = at(beatsOf(now)); sg.fillStyle = COL.edge; sg.fillRect(c.x, c.y + SC.top - 10, 2, 4 * SC.gap + 20); }
+  }
+  // keep a place on the score in view, inside its own box
+  function followScore(beat) {
+    var L = st.sheet, p = at(beat), box = sc.parentNode;
+    if (L.line) return follow(sc, p.x);
+    var top = p.y * L.s, h = L.H * L.s;
+    if (top < box.scrollTop || top + h > box.scrollTop + box.clientHeight) box.scrollTop = top;
   }
   // silences of a third of a beat or more get rest signs, bar by bar
-  function drawRests(notes, X) {
+  function drawRests(notes) {
     var spans = notes.map(function (n) { return [beatsOf(n.start), beatsOf(n.start + n.dur)]; }).sort(function (a, b) { return a[0] - b[0]; });
     var end = 0;
-    spans.forEach(function (sp) { if (sp[0] - end >= 0.375) rests(end, sp[0], X); end = Math.max(end, sp[1]); });
+    spans.forEach(function (sp) { if (sp[0] - end >= 0.375) rests(end, sp[0]); end = Math.max(end, sp[1]); });
   }
-  function rests(from, to, X) {
+  function rests(from, to) {
     var b = from, mid = SC.top + 2 * SC.gap;
     while (to - b >= 0.375) {
       var room = Math.min(to - b, (Math.floor(b / 4 + 1e-6) + 1) * 4 - b);
       var len = room >= 3.9 ? 4 : room >= 1.9 ? 2 : room >= 0.9 ? 1 : room >= 0.375 ? 0.5 : room;
-      var x = X(b + len / 2) - 4;
+      var p = at(b), x = p.x + len / 2 * st.sheet.beatPx - 4;
+      sg.save(); sg.translate(0, p.y);
       sg.strokeStyle = sg.fillStyle = '#6b6880'; sg.lineWidth = 2;
       if (len === 4) sg.fillRect(x, SC.top + SC.gap, 11, SC.gap / 2);
       else if (len === 2) sg.fillRect(x, mid - SC.gap / 2, 11, SC.gap / 2);
       else if (len === 1) { sg.beginPath(); sg.moveTo(x, mid - 13); sg.lineTo(x + 7, mid - 5); sg.lineTo(x + 1, mid + 2); sg.lineTo(x + 7, mid + 9); sg.quadraticCurveTo(x - 2, mid + 6, x + 3, mid + 14); sg.stroke(); }
       else if (len === 0.5) { sg.beginPath(); sg.arc(x, mid - 4, 2.6, 0, 6.283); sg.fill(); sg.beginPath(); sg.moveTo(x, mid - 2); sg.quadraticCurveTo(x + 5, mid, x + 9, mid - 6); sg.lineTo(x + 3, mid + 12); sg.stroke(); }
-      b += len;
+      sg.restore(); b += len;
     }
   }
   sc.addEventListener('click', function (e) {
     if (st.rec || st.punch) return;
-    var r = sc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, found = -1;
-    st.notes.forEach(function (n, i) { if (Math.abs(x - (SC.lead + beatsOf(n.start) * SC.beatPx)) < 10 && Math.abs(y - yOf(n.midi)) < 9) found = i; });
+    var L = st.sheet, r = sc.getBoundingClientRect(), x = (e.clientX - r.left) / L.s, y = (e.clientY - r.top) / L.s, found = -1;
+    var row = Math.floor(y / L.H);
+    st.notes.forEach(function (n, i) { var p = at(beatsOf(n.start)); if (p.y === row * L.H && Math.abs(x - p.x) < 10 && Math.abs(y - p.y - yOf(n.midi)) < 9) found = i; });
     if (found >= 0) { st.sel = found; draw(); return; }
-    var bar = Math.floor((x - SC.lead) / SC.beatPx / 4);
-    if (bar >= 0 && bar < barCount()) { st.sel = -1; selectBar(bar); }
+    var bar = Math.floor(((x - SC.lead) / L.beatPx + row * (L.line ? 0 : L.per)) / 4);
+    if (x >= SC.lead && bar >= 0 && bar < barCount()) { st.sel = -1; selectBar(bar); }
   });
 
   function hit(x, y) {
@@ -549,6 +630,66 @@
     if (d < 0.001) return say('There is no rest in front of this note to take away.');
     edit(function (m) { shiftFrom(m, -d); });
   };
+  // left and right walk through the notes in the order they are played (lowest first in a chord)
+  function order() {
+    return st.notes.map(function (n, i) { return i; }).sort(function (a, b) { return st.notes[a].start - st.notes[b].start || st.notes[a].midi - st.notes[b].midi; });
+  }
+  function choose(i) {
+    st.sel = i; draw();
+    var n = st.notes[i]; if (!n) return;
+    if (st.view.roll) follow(cv, xOf(n.start));
+    if (st.view.score) followScore(beatsOf(n.start));
+  }
+  function move(d, only) {
+    if (st.rec || st.punch) return;
+    var o = order().filter(function (i) { return !only || only[i]; }); if (!o.length) return;
+    var all = order(), here = all.indexOf(st.sel), k;
+    if (here < 0) {
+      var inBar = st.bar < 0 ? [] : o.filter(function (i) { return barOf(st.notes[i]) === st.bar; });
+      return choose(inBar.length ? inBar[0] : o[d > 0 ? 0 : o.length - 1]);
+    }
+    for (k = here + d; k >= 0 && k < all.length; k += d) if (o.indexOf(all[k]) >= 0) return choose(all[k]);
+    if (only) choose(o[d > 0 ? 0 : o.length - 1]);
+  }
+  $('prev').onclick = function () { move(-1); };
+  $('next').onclick = function () { move(1); };
+
+  // ---- notes worth a second look (underlined in blue). These are hints from simple rules, not a judgement of the music.
+  function keyOf() {
+    var w = [], scale = [0, 2, 4, 5, 7, 9, 11], best = 0, top = -1;
+    for (var i = 0; i < 12; i++) w[i] = 0;
+    st.notes.forEach(function (n) { w[n.midi % 12] += n.dur; });
+    for (var k = 0; k < 12; k++) {
+      var sum = scale.reduce(function (a, d) { return a + w[(k + d) % 12]; }, 0) + w[k] * 0.01;
+      if (sum > top) { top = sum; best = k; }
+    }
+    return best;
+  }
+  function problems() {
+    var out = {}, o = order(), key = keyOf();
+    function mark(i, why) { out[i] = out[i] ? out[i] + ', ' + why : why; }
+    o.forEach(function (i, k) {
+      var n = st.notes[i];
+      if (o.length >= 8 && [0, 2, 4, 5, 7, 9, 11].indexOf((n.midi - key + 12) % 12) < 0) mark(i, 'outside ' + NAMES[key] + ' major');
+      if (n.dur < 0.1) mark(i, 'very short, maybe brushed');
+      for (var j = k - 1; j >= 0 && n.start - st.notes[o[j]].start < 0.15; j--) {
+        var m = st.notes[o[j]];
+        if (m.midi === n.midi) mark(i, 'struck twice');
+        else if (Math.abs(m.midi - n.midi) === 1 && n.start - m.start < 0.08) mark(n.dur <= m.dur ? i : o[j], 'two neighbouring keys together');
+      }
+      var a = st.notes[o[k - 1]], b = st.notes[o[k + 1]];
+      if (a && b && Math.abs(n.midi - a.midi) > 12 && Math.abs(n.midi - b.midi) > 12) mark(i, 'a lone jump of more than an octave');
+    });
+    return out;
+  }
+  $('check').onclick = function () {
+    st.check = !st.check; $('check').setAttribute('aria-pressed', String(st.check)); $('nextMark').hidden = !st.check; draw();
+    var c = Object.keys(st.marks).length;
+    say(!st.check ? '' : c ? c + (c === 1 ? ' note is' : ' notes are') + ' underlined in blue. Press Next blue note to see why.' : 'Nothing stands out.');
+  };
+  $('nextMark').onclick = function () { move(1, st.marks); };
+  $('name').oninput = function (e) { st.name = e.target.value; save(); };
+
   function delSel() {
     if (!selected()) return;
     checkpoint(); st.notes.splice(st.sel, 1); st.sel = -1; save(); draw(); say('Note deleted.');
@@ -558,8 +699,10 @@
     if (root.hidden) return;
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
-    var act = { ArrowUp: [pitch, 1], ArrowDown: [pitch, -1], ArrowLeft: [stretch, -1], ArrowRight: [stretch, 1] }[e.key];
-    if (act && selected()) { e.preventDefault(); act[0](act[1]); }
+    var side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (side) { e.preventDefault(); if (e.shiftKey) stretch(side); else move(side); return; }
+    var act = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+    if (act && selected()) { e.preventDefault(); pitch(act); }
   });
   // Bake: every note onto the grid, short bits dropped, in time order. The baked take is what plays back and downloads.
   $('bake').onclick = function () {
@@ -594,7 +737,8 @@
     var bytes = window.SmfWrite.write(toSmf(), st.bpm);
     var a = document.createElement('a'), d = new Date();
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'audio/midi' }));
-    a.download = 'athena-take-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.mid';
+    var slug = st.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    a.download = 'athena-' + (slug || 'take') + '-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.mid';
     document.body.appendChild(a); a.click(); a.remove();
     say('Downloaded.');
   };

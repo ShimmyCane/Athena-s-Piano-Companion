@@ -1,10 +1,11 @@
 // Athena's studio: record a take from a MIDI keyboard, reshape it on a piano roll, play it back, and download it as a MIDI
 // file. Notes are { midi, start, dur } in seconds (the same as the play along files). Kept on this device only (localStorage).
 // The same take can be seen as a waterfall, a note grid and a score; one bar can be played again and compared (A/B).
-// Input goes through PlayMidi (midi.js); the recorder wraps its one input path, so every key is seen once.
+// It lives on the Play along page (play.html); keys come from MidiIn (midiin.js), and playback can go back to the piano.
 (function () {
   'use strict';
-  var $ = function (id) { return document.getElementById(id); };
+  var $ = function (id) { return document.getElementById('st-' + id); };
+  var root = document.getElementById('studio'), prevHeld = [], timers = [], sounding = {}, outName = '';
   var KEY = 'athena_studio_take', PXS = 90, ROW = 14, KEEP = 'athena_studio_undo';
   var COL = { note: '#ffd0b5', sel: '#ff9e8a', edge: '#2f2d3d', line: '#e7dfd0', c: '#b9ad98' };
   var st = { notes: [], bpm: 100, grid: 0.25, sel: -1, drag: null, rec: null, ctx: null, master: null, raf: 0, playing: false, t0: 0, endAt: 0, undo: null,
@@ -33,24 +34,17 @@
     save(); draw(); say('Undone.');
   };
 
-  // ---- the keyboard: wrap PlayMidi's one input path so every key goes through the recorder as well
-  function hookInput() {
-    var PM = window.PlayMidi; if (!PM || PM._studioHooked) return;
-    PM._studioHooked = true;
-    var orig = PM._feed;
-    PM._feed = function (d) {
-      var before = PM.held.slice();
-      orig.call(PM, d);
-      var after = PM.held;
-      if (st.punch) return punchInput(before, after);
-      if (!st.rec) return;
-      var fresh = after.filter(function (n) { return before.indexOf(n) < 0; });
-      if (st.rec.t0 === null) { if (!fresh.length) return; st.rec.t0 = performance.now(); }
-      var now = recNow();
-      fresh.forEach(function (n) { if (st.rec.open[n] === undefined) st.rec.open[n] = now; });
-      before.forEach(function (n) { if (after.indexOf(n) < 0 && st.rec.open[n] !== undefined) closeNote(n, now); });
-    };
-  }
+  // ---- the keyboard: MidiIn says which notes are sounding after every key and pedal message
+  PC.on('midiheld', function (after, struck) {
+    var before = prevHeld; prevHeld = after;
+    if (st.punch) return punchInput(before, after, struck);
+    if (!st.rec) return;
+    var fresh = after.filter(function (n) { return before.indexOf(n) < 0 || n === struck; });
+    if (st.rec.t0 === null) { if (!fresh.length) return; st.rec.t0 = performance.now(); }
+    var now = recNow();
+    fresh.forEach(function (n) { if (st.rec.open[n] !== undefined) closeNote(n, now); st.rec.open[n] = now; });
+    before.forEach(function (n) { if (after.indexOf(n) < 0 && st.rec.open[n] !== undefined) closeNote(n, now); });
+  });
   // a take starts after the notes already there, so a second recording never lands on the first
   function closeNote(n, end) {
     var s = st.rec.open[n]; delete st.rec.open[n];
@@ -70,17 +64,33 @@
     $('count').textContent = st.rec.t0 === null ? 'Waiting for your first note…' : 'Recording ' + Math.round(recNow()) + ' s';
     st.rec.raf = requestAnimationFrame(recTick);
   }
-  $('connect').onclick = function () {
-    if (!window.PlayMidi || !PlayMidi.supported) return say('This browser cannot read a MIDI keyboard. Chrome on a computer can.');
-    hookInput();
-    PlayMidi.connect().then(function (n) {
-      $('dev').textContent = n ? 'Keyboard connected: ' + PlayMidi.inputs.map(function (i) { return i.name; }).join(', ') : 'No keyboard found. Plug it in, then press Connect again.';
-    }).catch(function (e) { say(e.message || 'The keyboard could not be connected.'); });
+  function connect() {
+    return MidiIn.connect().catch(function (e) { PC.err('MIDI', e); });
+  }
+  $('connect').onclick = connect;
+
+  // ---- where playback sounds: this computer, or a MIDI output (the piano)
+  function outputs() {
+    var sel = $('out'), list = MidiIn.outputs(), key = list.map(function (o) { return o.name; }).join('|');
+    if (sel.dataset.key === key && sel.options.length) return;   // every key press says so: leave an open list alone
+    sel.dataset.key = key; sel.textContent = '';
+    [{ name: '', label: '🔈 This computer' }].concat(list.map(function (o) { return { name: o.name, label: '🎹 ' + o.name }; })).forEach(function (o) {
+      var op = document.createElement('option'); op.value = o.name; op.textContent = o.label; sel.appendChild(op);
+    });
+    sel.value = list.some(function (o) { return o.name === outName; }) ? outName : '';
+    $('outHint').textContent = list.length ? '' : 'Connect the keyboard to see whether it can play notes back.';
+  }
+  function midiOut() { return outName ? MidiIn.outputs().filter(function (o) { return o.name === outName; })[0] : null; }
+  $('out').onchange = function (e) {
+    stopPlay(); outName = e.target.value;
+    try { localStorage.setItem('athena_studio_out', outName); } catch (err) { /* not kept */ }
   };
+  try { outName = localStorage.getItem('athena_studio_out') || ''; } catch (e) { /* default */ }
+  PC.on('midi', function (m) { $('dev').textContent = m.status; outputs(); });
 
   $('rec').onclick = function () {
     if (st.rec) return stopRec();
-    stopPunch(true); stopPlay(); hookInput();
+    stopPunch(true); stopPlay(); connect();
     checkpoint(); st.sel = -1;
     st.rec = { t0: null, open: {}, notes: [], offset: lengthOf(st.notes) };
     $('rec').textContent = '⏹ Stop recording'; say('Recording starts with your first note. Press Stop when you are done.');
@@ -111,7 +121,15 @@
     e.gain.setValueAtTime(0.35, t + Math.max(0.03, dur - 0.05)); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(e); e.connect(st.master); o.start(t); o.stop(t + dur + 0.05);
   }
+  function send(o, bytes) { try { o.send(bytes); } catch (e) { /* unplugged */ } }
+  function sendNote(o, midi, from, to) {
+    var c = st.ctx, wait = function (t) { return Math.max(0, (t - c.currentTime) * 1000); };
+    timers.push(setTimeout(function () { send(o, [0x90, midi, 80]); sounding[midi] = o; }, wait(from)));
+    timers.push(setTimeout(function () { send(o, [0x80, midi, 0]); delete sounding[midi]; }, wait(to) - 8));   // off just before a repeat
+  }
   function hush() {
+    timers.forEach(clearTimeout); timers = [];
+    Object.keys(sounding).forEach(function (n) { send(sounding[n], [0x80, +n, 0]); }); sounding = {};
     if (st.ctx) { try { st.master.disconnect(); } catch (e) { /* gone */ } st.master = st.ctx.createGain(); st.master.gain.value = 0.5; st.master.connect(st.ctx.destination); }
   }
   function stopPlay() {
@@ -120,11 +138,13 @@
   }
   // play notes between two times (seconds into the take)
   function playSpan(notes, from, to) {
-    var c = ensure();
+    var c = ensure(), o = midiOut();
+    if (outName && !o) say('The MIDI output is not connected, so this plays on the computer.');
     st.t0 = c.currentTime + 0.1 - from;
     notes.forEach(function (n) {
       var a = Math.max(n.start, from), b = Math.min(n.start + n.dur, to);
-      if (b - a > 0.01) tone(st.t0 + a, 440 * Math.pow(2, (n.midi - 69) / 12), b - a);
+      if (b - a <= 0.01) return;
+      if (o) sendNote(o, n.midi, st.t0 + a, st.t0 + b); else tone(st.t0 + a, 440 * Math.pow(2, (n.midi - 69) / 12), b - a);
     });
     st.endAt = st.t0 + to + 0.3; st.playing = true;
     tick();
@@ -167,7 +187,7 @@
   }
   function startPunch() {
     if (st.bar < 0 || st.rec) return;
-    stopPlay(); stopPunch(true); hookInput();
+    stopPlay(); stopPunch(true); connect();
     var c = ensure(), b = beat(), lead = 4 * b, i;
     st.alt = null; st.sel = -1;
     st.punch = { bar: st.bar, t0: performance.now() + (lead + 0.1) * 1000, open: {}, notes: [], raf: 0 };
@@ -176,10 +196,10 @@
     punchTick();
   }
   function punchNow() { return (performance.now() - st.punch.t0) / 1000; }
-  function punchInput(before, after) {
+  function punchInput(before, after, struck) {
     var p = st.punch, now = punchNow();
     after.forEach(function (n) {
-      if (before.indexOf(n) < 0 && now > -beat() / 2 && now < barSec() - 0.05) p.open[n] = Math.max(0, now);
+      if ((before.indexOf(n) < 0 || n === struck) && now > -beat() / 2 && now < barSec() - 0.05) { if (p.open[n] !== undefined) closePunch(n, now); p.open[n] = Math.max(0, now); }
     });
     before.forEach(function (n) { if (after.indexOf(n) < 0 && p.open[n] !== undefined) closePunch(n, now); });
   }
@@ -316,6 +336,7 @@
   function xOf(t) { return t * PXS; }
   function rowOf(m, L) { return (L.r.hi - m) * ROW; }
   function draw(now) {
+    if (root.hidden) return;
     panels();
     if (st.view.wf) drawWaterfall(now);
     if (st.view.roll) drawRoll(now);
@@ -534,6 +555,7 @@
   }
   $('del').onclick = delSel;
   document.addEventListener('keydown', function (e) {
+    if (root.hidden) return;
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
     var act = { ArrowUp: [pitch, 1], ArrowDown: [pitch, -1], ArrowLeft: [stretch, -1], ArrowRight: [stretch, 1] }[e.key];
@@ -600,7 +622,16 @@
   };
 
   window.addEventListener('resize', function () { draw(); });
-  window.addEventListener('pagehide', function () { if (st.rec) stopRec(); });
-  load(); showViews(); draw();
+  window.addEventListener('pagehide', function () { if (st.rec) stopRec(); hush(); });
+  function halt() { if (st.rec) stopRec(); stopPunch(true); stopPlay(); }
+  // Play along opens and closes the studio (js/keys.js)
+  window.Studio = {
+    show: function (on) {
+      if (!on) halt();
+      root.hidden = !on;
+      if (on) { outputs(); draw(); if (MidiIn.supported) connect(); }
+    }
+  };
+  load(); showViews(); outputs();
   if (!st.notes.length) say('Connect the keyboard and press Record, or open a MIDI file.');
 })();

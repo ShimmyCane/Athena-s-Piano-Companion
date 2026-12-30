@@ -4,6 +4,7 @@ A separate page with its own engine (not the sing-along's files). Every build ch
 
 | Version | Build | Tint | What changed |
 |---|---|---|---|
+| 0.1.29 | 2026-12-30-2 | pale blue `#f9fcff` | The studio moved to the Piano Companion's Play along page (`play.html`, ⚙️ → Studio); `studio.html` forwards there |
 | 0.1.28 | 2026-12-30-1 | pale blue `#f7fcff` | Studio: choose what to show (waterfall, note grid, score); choose a bar, hear it, play it again and compare A with B before keeping one; drag or arrow keys for pitch and length; rests can be inserted and resized, and show on the score; a take starts at its first note |
 | 0.1.27 | 2026-12-29-1 | pale blue `#f8fdff` | Athena's studio (`studio.html`): record a MIDI keyboard, reshape the notes, bake, play back, download; a treble score sheet under the note grid; both scroll along while recording and playing. The MIDI settings panel stays open on a narrow screen and an allowed keyboard is found without pressing Check |
 | 0.1.26 | 2026-12-17-10 | pale blue `#fafcff` | Watch my take: after a sing run, a button plays her recorded run back in the chosen Watch style (Orbit, Ribbon, Bloom, or Falling notes with her run as dark bars), with the tune as a guide. No microphone, nothing judged; her run is drawn from its saved pitch track, the same way the live mic is. Her voice (one sine per note) plays with it when Hear her voice when I watch my take is on (default on). The replay sound uses the same note list (js/take.js, with node tests) |

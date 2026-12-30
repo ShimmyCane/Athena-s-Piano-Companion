@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Play along</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎼%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=0.8.0">
-<link rel="stylesheet" href="css/companion.css?v=0.8.0">
-<link rel="stylesheet" href="css/pages.css?v=0.8.0">
-<link rel="stylesheet" href="css/play.css?v=0.8.0">
-<link rel="stylesheet" href="css/studio.css?v=0.8.0">
+<link rel="stylesheet" href="css/app.css?v=0.9.0">
+<link rel="stylesheet" href="css/companion.css?v=0.9.0">
+<link rel="stylesheet" href="css/pages.css?v=0.9.0">
+<link rel="stylesheet" href="css/play.css?v=0.9.0">
+<link rel="stylesheet" href="css/studio.css?v=0.9.0">
 </head>
 <body class="alongPage">
 <header class="bar">
@@ -41,6 +41,7 @@
     <button id="st-play" class="btn stBig" type="button">▶ Play back</button>
     <button id="st-stop" class="btn" type="button">⏹ Stop</button>
     <button id="st-undo" class="btn" type="button" disabled>↶ Undo</button>
+    <button id="st-redo" class="btn" type="button" disabled>↷ Redo</button>
     <button id="st-close" class="btn" type="button">🎼 Back to the keys</button>
   </div>
   <div class="row"><label for="st-name">Name of this take</label><input id="st-name" type="text" maxlength="60" placeholder="Name your song" autocomplete="off"></div>
@@ -48,8 +49,16 @@
     <button id="st-check" class="btn" type="button" aria-pressed="false">🔵 Check notes</button>
     <button id="st-nextMark" class="btn" type="button" hidden>Next blue note ⏭</button>
   </div>
+  <p class="hint" id="st-saved" aria-live="polite"></p>
   <p id="st-msg" class="msg" aria-live="polite"></p>
   <p class="hint" id="st-count" aria-live="polite"></p>
+</section>
+
+<div class="stCols">
+<div class="stMain">
+<section class="stCard" id="st-view-score">
+  <p class="hint">Score. Click a note or a bar to choose it.</p>
+  <div class="scroll sheet"><canvas id="st-score" aria-label="Score sheet: the take on treble and bass staves"></canvas></div>
 </section>
 
 <section class="stCard" id="st-view-wf" hidden>
@@ -60,14 +69,16 @@
   <div class="scroll"><canvas id="st-roll" aria-label="Note grid: time across, pitch up"></canvas></div>
 </section>
 
-<section class="stCard" id="st-view-score">
-  <p class="hint">Score. Tap a note or a bar to choose it.</p>
-  <div class="scroll sheet"><canvas id="st-score" aria-label="Score sheet: the take on treble and bass staves"></canvas></div>
+
+</div>
+<div class="stSide">
+<section class="stCard" id="st-checkPanel" hidden>
+  <p class="msg">🔵 Notes to check</p>
+  <div id="st-marks"></div>
 </section>
 
 <section class="stCard">
-  <p class="hint">Bars (4 beats each). Tap one to choose it. For more than one, pick the last in the "to" list, or Shift + tap it.</p>
-  <div class="bars" id="st-bars"></div>
+  <p class="hint" id="st-barHint"></p>
   <div class="row" id="st-barTools" hidden>
     <strong id="st-barName"></strong>
     <label for="st-barTo">to</label><select id="st-barTo"></select>
@@ -94,6 +105,9 @@
   <div class="row" id="st-noteTools">
     <button id="st-prev" class="btn" type="button">⏮ Previous note</button>
     <button id="st-next" class="btn" type="button">Next note ⏭</button>
+    <button id="st-ins" class="btn stBig" type="button">🎵 Insert note on grid</button>
+    <button id="st-fix" class="btn" type="button" disabled>🔧 Fix</button>
+    <button id="st-ignore" class="btn" type="button" disabled>👍 Ignore this one</button>
     <button id="st-up" class="btn" type="button" disabled>▲ Higher</button>
     <button id="st-down" class="btn" type="button" disabled>▼ Lower</button>
     <button id="st-shorter" class="btn" type="button" disabled>◀ Shorter</button>
@@ -107,8 +121,30 @@
   <div class="row">
     <button id="st-bake" class="btn stBig" type="button">✅ Bake the take</button>
   </div>
-  <p class="hint">Tap a note to choose it. Drag it up or down for pitch, left or right for length (hold Shift to move it freely). Arrow keys: left and right go to the next note, up and down change pitch, Shift + left or right changes length. Tap empty space on the grid to add a note.</p>
+  <p class="hint">Tap a note to choose it. Drag it up or down for pitch, left or right for length (hold Shift to move it freely). Arrow keys: left and right go to the next note, up and down change pitch, Shift + left or right changes length. To add a note, tap empty space on the note grid.</p>
 </section>
+<section class="stCard">
+  <div class="row">
+    <button id="st-saveAs" class="btn stBig" type="button">💾 Save as…</button>
+    <button id="st-new" class="btn" type="button">➕ New take</button>
+  </div>
+  <div id="st-takes"></div>
+</section>
+
+<section class="stCard">
+  <details class="keys"><summary>⌨ Keyboard shortcuts</summary>
+    <dl>
+      <dt>Space</dt><dd>play / stop</dd><dt>R</dt><dd>record / stop</dd><dt>Esc</dt><dd>stop and unchoose</dd>
+      <dt>Z, Shift+Z</dt><dd>undo, redo (Ctrl+Z, Ctrl+Y too)</dd><dt>S</dt><dd>save as</dd>
+      <dt>← →</dt><dd>previous / next note</dd><dt>↑ ↓</dt><dd>higher / lower (note, or chosen bars)</dd><dt>Shift+← →</dt><dd>shorter / longer</dd>
+      <dt>Delete</dt><dd>delete the note, or the chosen bars</dd><dt>X</dt><dd>delete rest (or rests in the bars)</dd><dt>Q</dt><dd>insert a note</dd><dt>N</dt><dd>insert a rest</dd><dt>, .</dt><dd>rest shorter / longer</dd>
+      <dt>P</dt><dd>play from the chosen bar</dd><dt>E</dt><dd>play the chosen bars</dd><dt>L</dt><dd>loop</dd><dt>T</dt><dd>play the bars again (new take)</dd><dt>A B U K</dt><dd>hear A, hear B, use B, keep A</dd>
+      <dt>C</dt><dd>check notes</dd><dt>M</dt><dd>next blue note</dd><dt>F</dt><dd>fix</dd><dt>I</dt><dd>ignore</dd><dt>1 2 3</dt><dd>waterfall, note grid, score</dd>
+    </dl>
+  </details>
+</section>
+</div>
+</div>
 </div>
 <div id="st-home" hidden>
   <div id="st-setup">
@@ -121,6 +157,12 @@
       <button id="st-show-wf" class="btn small" type="button" aria-pressed="false">🌊 Waterfall</button>
       <button id="st-show-roll" class="btn small" type="button" aria-pressed="true">🎛️ Note grid</button>
       <button id="st-show-score" class="btn small" type="button" aria-pressed="true">🎼 Score sheet</button>
+    </div>
+    <div class="row" role="group" aria-label="Editing mode">
+      <span>Editing mode: edit panels</span>
+      <button id="st-side-right" class="btn small" type="button" aria-pressed="true">➡ On the right</button>
+      <button id="st-side-left" class="btn small" type="button" aria-pressed="false">⬅ On the left</button>
+      <button id="st-side-below" class="btn small" type="button" aria-pressed="false">⬇ Underneath</button>
     </div>
     <div class="row"><label for="st-bpm">Tempo</label><input id="st-bpm" type="number" min="30" max="300" value="100"><span class="hint">beats a minute</span></div>
     <div class="row"><label for="st-grid">Snap to</label>
@@ -141,18 +183,18 @@
     </div>
   </div>
 </div>
-<script src="js/app.js?v=0.8.0"></script>
-<script src="js/family.js?v=0.8.0"></script>
-<script src="js/store.js?v=0.8.0"></script>
-<script src="js/notes.js?v=0.8.0"></script>
-<script src="js/chrome.js?v=0.8.0"></script>
-<script src="js/cues.js?v=0.8.0"></script>
-<script src="js/midiin.js?v=0.8.0"></script>
-<script src="js/listen.js?v=0.8.0"></script>
-<script src="sing/play%20along/js/smf.js?v=0.8.0"></script>
-<script src="sing/play%20along/js/smfwrite.js?v=0.8.0"></script>
-<script src="js/notecheck.js?v=0.8.0"></script>
-<script src="js/studio.js?v=0.8.0"></script>
-<script src="js/keys.js?v=0.8.0"></script>
+<script src="js/app.js?v=0.9.0"></script>
+<script src="js/family.js?v=0.9.0"></script>
+<script src="js/store.js?v=0.9.0"></script>
+<script src="js/notes.js?v=0.9.0"></script>
+<script src="js/chrome.js?v=0.9.0"></script>
+<script src="js/cues.js?v=0.9.0"></script>
+<script src="js/midiin.js?v=0.9.0"></script>
+<script src="js/listen.js?v=0.9.0"></script>
+<script src="sing/play%20along/js/smf.js?v=0.9.0"></script>
+<script src="sing/play%20along/js/smfwrite.js?v=0.9.0"></script>
+<script src="js/notecheck.js?v=0.9.0"></script>
+<script src="js/studio.js?v=0.9.0"></script>
+<script src="js/keys.js?v=0.9.0"></script>
 </body>
 </html>

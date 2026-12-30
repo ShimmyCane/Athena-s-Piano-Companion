@@ -19,12 +19,26 @@ body.studioOn .along { display: none !important; }
 #st-score { display: block; background: #fffdf7; }
 #st-wf { display: block; width: 100%; height: 300px; }
 .wrap { border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
-.bars { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; }
-.barBtn { flex: 0 0 auto; min-height: 44px; min-width: 64px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
-.barBtn:hover { background: #dfe6ff; }
-.barBtn[aria-pressed="true"] { background: #b9c8ff; }
 #st-dev { white-space: pre-line; }
 .sheet { max-height: 80vh; overflow: auto; }
 #st-name, #st-barTo { min-height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; padding: 0 8px; }
 #st-name { flex: 1; min-width: 180px; max-width: 420px; }
 .studio .btn[aria-pressed="true"] { background: #b9c8ff; }
+/* a wide screen: the sheet on one side, the editing panels on the other, staying in view as the page scrolls */
+.stMain, .stSide { min-width: 0; }
+@media (min-width: 1000px) {
+  .studio.sideRight, .studio.sideLeft { max-width: 1600px; }
+  .sideRight .stCols, .sideLeft .stCols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+  .sideLeft .stCols { grid-template-columns: 360px minmax(0, 1fr); }
+  .sideLeft .stSide { order: -1; }
+  .sideRight .stSide, .sideLeft .stSide { position: sticky; top: 84px; max-height: calc(100vh - 96px); overflow-y: auto; padding: 0 4px 4px 0; }
+  .stSide .btn { font-size: 15px; padding-left: 10px; padding-right: 10px; }
+}
+.markRow, .takeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 2px solid #e7dfd0; }
+.markText { flex: 1 1 100%; text-align: left; background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.takeRow span { flex: 1; min-width: 120px; font-weight: 700; overflow-wrap: anywhere; }
+#st-marks { max-height: 320px; overflow-y: auto; }
+.keys summary { cursor: pointer; font-weight: 700; }
+.keys dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 14px; margin: 8px 0 0; }
+.keys dt { font-weight: 700; white-space: nowrap; }
+.keys dd { margin: 0; }

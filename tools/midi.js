@@ -114,7 +114,7 @@ var take = read(input);
 if (cmd === 'show' || cmd === 'check') {
   var why = Check.problems(take.notes), count = Object.keys(why).length;
   console.log(take.notes.length + ' notes, ' + take.bpm + ' beats a minute, key ' + Check.NAMES[Check.key(take.notes)] + ' major, ' + count + ' to look at');
-  take.notes.forEach(function (n, i) { if (cmd === 'show' || why[i]) console.log(line(take, n, i, why[i])); });
+  take.notes.forEach(function (n, i) { if (cmd === 'show' || why[i]) console.log(line(take, n, i, why[i] && why[i].why + (why[i].fix ? ' (try: ' + Check.fixText(why[i].fix) + ')' : ''))); });
 } else {
   var output = args[2]; if (!output) fail('Name the file to write');
   if (path.resolve(output) === path.resolve(input)) fail('Write to a new file, not over the take');

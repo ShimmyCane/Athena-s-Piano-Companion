@@ -11,8 +11,9 @@ Athena's Musical Companion (this repo, live at the same Pages address): the pian
 - Shared conventions: root `CLAUDE.md` (public repo, privacy)
 
 How to run: `python3 -m http.server` in this folder, open `index.html` (Home; Record is `record.html`) (localhost or https; the microphone needs it). No build.
-Code map: `js/app.js` (settings, errors, WAV, helpers), `family.js` (sign-in, tables, bucket), `store.js` (IndexedDB + sync), `chrome.js` (⚙️ gear and shared panels), `notes.js`, `cues.js` (count-in sounds), `listen.js` (microphone, onsets, pitch, stop-note match), `midiin.js` (a MIDI keyboard in place of the microphone), `keys.js` + `studio.js` (Play along and its studio; the studio also loads `sing/play along/js/smf.js` and `smfwrite.js`), `trim.js` (pure), `voice.js`, `strip.js` + `recorder.js` (record), `players.js` (who is playing), `bin.js` (delete and recycle bin), `home.js`, `browse.js`, `library.js`, `player.js`, `mixer.js` (pure) + `compose.js`.
+Code map: `js/app.js` (settings, errors, WAV, helpers), `family.js` (sign-in, tables, bucket), `store.js` (IndexedDB + sync), `chrome.js` (⚙️ gear and shared panels), `notes.js`, `cues.js` (count-in sounds), `listen.js` (microphone, onsets, pitch, stop-note match), `midiin.js` (a MIDI keyboard in place of the microphone), `notecheck.js` (pure: suspect notes, shared with `tools/midi.js`), `keys.js` + `studio.js` (Play along and its studio; the studio also loads `sing/play along/js/smf.js` and `smfwrite.js`), `trim.js` (pure), `voice.js`, `strip.js` + `recorder.js` (record), `players.js` (who is playing), `bin.js` (delete and recycle bin), `home.js`, `browse.js`, `library.js`, `player.js`, `mixer.js` (pure) + `compose.js`.
 Check: headless Chromium; stub `Listen.start` and feed made-up sound with `Listen.feed(Float32Array)` (audio-clock timing, no waiting); `node` can load `js/trim.js` and `js/mixer.js` directly. Keep test scripts out of the repo.
+MIDI takes: `node tools/midi.js` shows, checks, edits and renders (WAV) a `.mid` file. Takes and rendered audio are never committed.
 
 Project rules:
 - Public repo. No recordings, surnames, school or place names. First names only.

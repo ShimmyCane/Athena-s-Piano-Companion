@@ -25,6 +25,6 @@ body.studioOn .along { display: none !important; }
 .barBtn[aria-pressed="true"] { background: #b9c8ff; }
 #st-dev { white-space: pre-line; }
 .sheet { max-height: 80vh; overflow: auto; }
-#st-name, #st-loopTo { min-height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; padding: 0 8px; }
+#st-name, #st-barTo { min-height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; padding: 0 8px; }
 #st-name { flex: 1; min-width: 180px; max-width: 420px; }
 .studio .btn[aria-pressed="true"] { background: #b9c8ff; }

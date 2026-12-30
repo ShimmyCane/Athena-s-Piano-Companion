@@ -132,6 +132,7 @@
 
   // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    "0.7.0 · 2026-12-30 · Studio: whole-song sheet, loop, delete bar, note stepping, take name and note checks (0.7.0) (#13) (e6d01f2)",
     "0.6.0 · 2026-12-30 · Play along: the studio is built in, and can play back through the piano (0.6.0) (#12) (722e3fb)",
     "0.5.0 · 2026-12-30 · Studio: choose the view, redo one bar with A/B, and edit notes and rests (play along 0.1.28) (#11) (e0d1431)",
     "0.5.0 · 2026-12-29 · Studio: the note grid and score scroll along while recording and playing (play along 0.1.27) (#10) (b8887e3)",

@@ -209,6 +209,17 @@
     });
   }
 
+  // ---- the studio: record from the keyboard, reshape, play back. It takes the place of the waterfall and keys.
+  var studioBtn = null;
+  function studio(on) {
+    if (on && micOn) toggleMic();
+    document.body.classList.toggle('studioOn', on);
+    window.Studio.show(on);
+    PC.store.set('studioOn', on);
+    if (studioBtn) studioBtn.textContent = on ? '🎼 Back to the keys' : '🎹 Open the studio';
+    if (!on) layout();
+  }
+
   // Changing between microphone and MIDI: whatever was listening stops, and starts again the new way.
   function changeInput() {
     var was = micOn;
@@ -225,6 +236,12 @@
   document.addEventListener('DOMContentLoaded', function () {
     inner = $('kbInner'); kb = $('kb'); mic = $('mic'); wf = $('wf');
     Chrome.init({ page: 'play', desc: 'Play the keys with a finger or mouse. Turn the microphone on to see what you play on the piano.', sections: [
+      { id: 'studio', icon: '🎬', title: 'Studio: record and reshape', open: true, build: function () {
+        studioBtn = h('button', { 'class': 'btn wide', type: 'button', text: '🎹 Open the studio', onclick: function () {
+          studio(!document.body.classList.contains('studioOn')); Chrome.open(false);
+        } });
+        return [studioBtn, $('st-setup')];
+      } },
       { id: 'controls', icon: '🎛️', title: 'Keys on screen and the microphone', open: true, build: function () { return [
         Chrome.check('showControls', 'Show on the main screen', 'Puts these controls above the waterfall. The waterfall gets shorter to make room.'),
         h('div', { id: 'controlsHome' })
@@ -251,6 +268,9 @@
     beats.addEventListener('input', function () { PC.set('beatsShown', Number(beats.value)); paintBeats(); });
     paintBeats();
     mic.addEventListener('click', toggleMic);
+    $('st-close').addEventListener('click', function () { studio(false); });
+    if (location.hash === '#studio' || PC.store.get('studioOn', false)) studio(true);
+    window.addEventListener('hashchange', function () { if (location.hash === '#studio') studio(true); });
     PC.on('pitch', function (o) { if (micOn && Listen.source !== 'midi' && o && o.midi != null) hearNote(o.midi); });
     PC.on('midinote', function (m) { if (micOn) hearNote(m); });          // MIDI: every key of a chord lights up
     PC.on('setting', function (key) {

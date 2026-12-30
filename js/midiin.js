@@ -5,7 +5,7 @@
   'use strict';
   var h = PC.h, BLOCK = 2048, PEDAL = 64;
   var M = window.MidiIn = { supported: !!navigator.requestMIDIAccess, names: [], last: '', status: '' };
-  var access = null, timer = null, sr = 44100, t0 = 0, done = 0, voices = [], held = {}, pedal = false, running = false;
+  var access = null, timer = null, sr = 44100, t0 = 0, done = 0, voices = [], held = {}, rung = {}, pedal = false, running = false;
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
   function say(text) { M.status = text; PC.emit('midi', M); }
@@ -13,6 +13,18 @@
     if (!M.names.length) return say('No MIDI keyboard found. Plug it in and switch it on.');
     say('Connected: ' + M.names.join(', ') + (M.last ? '\nLast note heard: ' + M.last : '\nPress a key to test it.'));
   }
+
+  // the notes sounding now: keys held down, and keys let go while the pedal holds them
+  function tell(struck) {
+    var on = {}; Object.keys(held).concat(Object.keys(rung)).forEach(function (n) { on[n] = true; });
+    PC.emit('midiheld', Object.keys(on).map(Number), struck);
+  }
+  // where a take can be played back to (the piano, if it takes MIDI in)
+  M.outputs = function () {
+    var list = [];
+    if (access) access.outputs.forEach(function (o) { if (o.state !== 'disconnected') list.push(o); });
+    return list;
+  };
 
   function bind() {
     M.names = [];
@@ -37,7 +49,7 @@
 
   // ---- the sound: a few harmonics that fade like a piano string
   function release(all) {
-    if (all) { held = {}; pedal = false; }
+    if (all) { held = {}; rung = {}; pedal = false; tell(); }
     voices.forEach(function (v) { if (all || (!held[v.midi] && !pedal)) v.off = true; });
   }
   function render(n) {
@@ -67,13 +79,14 @@
     var on = cmd === 0x90 && vel > 0, off = cmd === 0x80 || (cmd === 0x90 && vel === 0), ped = cmd === 0xb0 && note === PEDAL;
     if (!on && !off && !ped) return;                         // clock, active sensing and the like
     pump();
-    if (ped) { pedal = vel >= 64; release(); return; }
-    if (off) { delete held[note]; release(); return; }
-    held[note] = true;
+    if (ped) { pedal = vel >= 64; if (!pedal) rung = {}; release(); tell(); return; }
+    if (off) { delete held[note]; if (pedal) rung[note] = true; release(); tell(); return; }
+    held[note] = true; delete rung[note];
     voices.forEach(function (v) { if (v.midi === note) v.off = true; });
     voices.push({ midi: note, amp: 0.05 + 0.2 * vel / 127, age: 0, phase: 0, off: false });
     M.last = NAMES[note % 12] + (Math.floor(note / 12) - 1); describe();
     if (running) window.Listen.note(note);
+    tell(note);
   }
 
   M.start = function () {

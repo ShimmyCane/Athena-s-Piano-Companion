@@ -6,7 +6,7 @@
   var LAYER_COL = ['#ffb5a3', '#bfe8d2', '#bfe3f5', '#dcc9f0'], LH = 84, GAP = 6, Y0 = 24, RULER = 22;
   var project = null, sources = {}, cache = {}, SR = 44100, px = 40, playhead = 0, selId = null, selLayer = 0;
   var undoS = [], redoS = [], mixed = null, mixTimer = null, saveTimer = null, loopOn = false, takesCache = [];
-  var play = { src: null, startedAt: 0, offset: 0, on: false };
+  var play = { src: null, startedAt: 0, offset: 0, on: false, loop: 0 };   // loop: the newest frame loop (an older one stops)
   var lanes, scroller, canvases = [], rulerCv, drawQueued = false, drag = null, msgTimer = null, quick = null, ptrs = {}, pinch = null;
 
   // ---- project
@@ -65,7 +65,8 @@
     src.buffer = buf; src.loop = loopOn; src.connect(g); g.connect(c.destination);
     src.onended = function () { if (play.src === src) { play.on = false; play.src = null; playhead = 0; paintPlayBtn(); movePlayhead(); } };
     play.src = src; play.offset = from; play.startedAt = c.currentTime; play.on = true; src.start(0, from);
-    (function tick() { if (!play.on) return; playhead = position(); movePlayhead(); requestAnimationFrame(tick); })();
+    var me = ++play.loop;                                   // every remix while playing starts a new loop: only the newest one runs
+    (function tick() { if (!play.on || me !== play.loop) return; playhead = position(); movePlayhead(); requestAnimationFrame(tick); })();
     paintPlayBtn();
   }
   function togglePlay() {
@@ -296,11 +297,11 @@
   function mixNow() { remix(); return mixed && mixed.data.length ? mixed : null; }
   async function exportTake() {
     var m = mixNow(); if (!m) { note('Nothing to save yet.'); return; }
-    var d = new Date(), player = PC.settings.player, all = await Store.all('takes');
+    var d = new Date(), player = Players.name(), all = await Store.all('takes');   // same name as a recorded take (Guest · name)
     var n = all.filter(function (t) { return t.source === 'composer'; }).length + 1, blob = PC.encodeWav(m.data, m.sr);
     var slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mix';
     var take = { id: PC.uid('t'), name: project.name + ' (mix ' + n + ')', player: player, album: 'Compositions', take_no: n,
-      file_name: player.toLowerCase() + '-' + PC.stamp(d) + '-' + slug + '.wav', file_path: '', mime: 'audio/wav', duration_ms: Math.round(m.data.length / m.sr * 1000),
+      file_name: player.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + PC.stamp(d) + '-' + slug + '.wav', file_path: '', mime: 'audio/wav', duration_ms: Math.round(m.data.length / m.sr * 1000),
       size_bytes: blob.size, sample_rate: m.sr, rating: 0, description: 'Made in Compose from ' + allClips().length + ' clips.', color: PC.colorFor(n + 5),
       peaks: PC.peaks(m.data, 64), source: 'composer', taken_at: d.toISOString(), blob: blob };
     await Store.save('takes', take); Cues.saved(); note('Saved as “' + take.name + '” in the library.'); paintPick();

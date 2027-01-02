@@ -143,6 +143,7 @@
 
   // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    "2.0.0 · 2027-01-02 · New look on every page, Home in three groups, version 1 archived (2.0.0) (#16) (eac3bfe)",
     "0.8.0 · 2026-12-30 · Studio: bass staff, more headroom, several bars at once, delete rests; MIDI tool for takes (0.8.0) (#14) (187fdd7)",
     "0.7.0 · 2026-12-30 · Studio: whole-song sheet, loop, delete bar, note stepping, take name and note checks (0.7.0) (#13) (e6d01f2)",
     "0.6.0 · 2026-12-30 · Play along: the studio is built in, and can play back through the piano (0.6.0) (#12) (722e3fb)",

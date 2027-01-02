@@ -1,0 +1,41 @@
+{
+  "project": "Athena's Sing Along",
+  "database": "Family (twvqvutrcobedvuhnzxq)",
+  "prefix": "sg_",
+  "status": "notes and version log live; takes and tries planned",
+  "note": "Notes table sg_notes is live (applied 2026-12-14; 3 rows at 2026-12-15). Version log sg_version_log applied 2026-12-15 (rolled-back test first; anyone reads, family sign-in writes; registered as app sing-along). The page writes its built-in version log on each family sign-in and on each visit while signed in. Takes and tries are planned, not applied. Audio, if synced, goes to a private bucket; tables hold numbers only.",
+  "tables": [
+    {
+      "name": "sg_notes",
+      "intent": "Notes for improvement, as in other nursery apps: text, page, item, version, open/done/archived, when noted. Family sign-in inserts, reads and updates status.",
+      "status": "live",
+      "files": [
+        "supabase/001_sg_notes.sql"
+      ]
+    },
+    {
+      "name": "sg_version_log",
+      "intent": "The version log of the app: version, build, tint and what changed. Anyone reads it (no family data); the family sign-in adds or updates rows from the page.",
+      "status": "applied",
+      "applied": "2026-12-15",
+      "files": [
+        "supabase/002_sg_version_log.sql"
+      ]
+    },
+    {
+      "name": "sg_objectives",
+      "intent": "What she is practising: a name, the notes (midi, start, length) and who set it. One hard-coded objective in the MVP.",
+      "status": "planned"
+    },
+    {
+      "name": "sg_tries",
+      "intent": "One row per try: when, objective, transposition, per-note pitch error in cents and held seconds, the sentence given. Numbers only. Read by the family; written by the signed-in singer.",
+      "status": "planned"
+    },
+    {
+      "name": "sg_takes",
+      "intent": "Pointer to a take's audio in the private bucket (first, best, or kept), with its try id. Takes are never public.",
+      "status": "planned"
+    }
+  ]
+}

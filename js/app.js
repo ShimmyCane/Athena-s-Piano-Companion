@@ -2,7 +2,7 @@
 // No build step. Every page loads this first.
 (function () {
   'use strict';
-  var PC = window.PC = { version: '0.8.0' };
+  var PC = window.PC = { version: '2.0.0' };
 
   // ---- events
   var handlers = {};
@@ -138,7 +138,7 @@
   };
   PC.drawPeaks = function (canvas, peaks, color) {
     var g = canvas.getContext('2d'), w = canvas.width, hgt = canvas.height;
-    g.clearRect(0, 0, w, hgt); g.fillStyle = color || '#2f2d3d';
+    g.clearRect(0, 0, w, hgt); g.fillStyle = color || '#25305e';
     var n = peaks.length, bw = w / n;
     for (var i = 0; i < n; i++) {
       var bh = Math.max(2, peaks[i] * (hgt - 4));

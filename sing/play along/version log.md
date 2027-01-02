@@ -4,6 +4,7 @@ A separate page with its own engine (not the sing-along's files). Every build ch
 
 | Version | Build | Tint | What changed |
 |---|---|---|---|
+| 0.1.30 | 2027-01-02-1 | sky `#d3ecff` | The new look shared with the piano pages (`../../css/theme.css`); a Home button |
 | 0.1.29 | 2026-12-30-2 | pale blue `#f9fcff` | The studio moved to the Piano Companion's Play along page (`play.html`, ⚙️ → Studio); `studio.html` forwards there |
 | 0.1.28 | 2026-12-30-1 | pale blue `#f7fcff` | Studio: choose what to show (waterfall, note grid, score); choose a bar, hear it, play it again and compare A with B before keeping one; drag or arrow keys for pitch and length; rests can be inserted and resized, and show on the score; a take starts at its first note |
 | 0.1.27 | 2026-12-29-1 | pale blue `#f8fdff` | Athena's studio (`studio.html`): record a MIDI keyboard, reshape the notes, bake, play back, download; a treble score sheet under the note grid; both scroll along while recording and playing. The MIDI settings panel stays open on a narrow screen and an allowed keyboard is found without pressing Check |

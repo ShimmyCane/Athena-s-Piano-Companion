@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sing along with Athena</title>
+<link rel="stylesheet" href="css/style.css?v=0.1.14">
+</head><body data-state="idle">
+<main>
+  <div class="tag">🎤 Sing along with Athena</div>
+  <button id="big" type="button" aria-label="Sing"><span id="icon">🎤</span><span id="word">Tap to sing</span></button>
+  <div id="dots" hidden><i></i><i></i><i></i></div>
+  <div id="meter" hidden><div id="meterTrack"><div id="meterBar"></div><div id="meterThr"></div></div><p class="small" id="meterNote">Listening</p></div>
+  <p id="say" aria-live="polite"></p>
+  <canvas id="mainGraph" width="600" height="260" aria-label="Your voice against the line"></canvas>
+  <p class="small" id="howto">How to read the picture: the dashed boxes are the line. Red dots are your voice. Higher on the picture is higher in pitch, and left to right is time.</p>
+<section id="fixMode" hidden>
+  <div class="tag">🎚️ Fix my voice</div>
+  <p class="small">Her last try is the red line. Put a finger on a note and drag it up or down. Drag its right edge to make it longer or shorter.</p>
+  <canvas id="fixCanvas" width="640" height="300"></canvas>
+  <p id="fixReadout" class="small"></p>
+  <div class="row"><button class="o" id="fixZoomIn" type="button">🔍+ Zoom in</button><button class="o" id="fixZoomOut" type="button">🔍− Zoom out</button></div>
+  <div class="row"><button class="o" id="fixPlay" type="button">▶ Play the target</button><button class="o" id="fixPlayHer" type="button">▶ Play her try, corrected</button></div>
+  <div class="row"><button class="o" id="bestUse" type="button">⭐ Use my best try as the line</button></div>
+  <div class="row"><button class="o" id="fixSave" type="button">💾 Save as my line</button><button class="o" id="fixBack" type="button">↩️ Back to the set line</button></div>
+  <p class="small" id="fixMsg2"></p>
+</section>
+  <button id="micCheck" class="o" type="button">🎙️ Mic check (free sing)</button>
+  <p id="hint"></p>
+</main>
+
+
+<button id="gear" type="button" aria-label="Settings">⚙️</button>
+<aside id="drawer" hidden>
+  <button id="close" class="o" type="button">✕</button>
+  <h2>⚙️ Sing Along</h2>
+
+  <details open><summary>🎯 Practice</summary><div>
+    <p class="small">Today: <b id="objname"></b><br><span id="objnotes"></span></p>
+    <div class="row"><button class="o" id="lower" type="button">⬇️ A bit lower</button><button class="o" id="higher" type="button">⬆️ A bit higher</button><button class="o" id="reset" type="button">Back to start</button></div>
+    <p class="small" id="trans"></p>
+    <div class="row"><button class="o" id="backLine" type="button" hidden>↩️ Back to the set line</button></div>
+  </div></details>
+
+  <details><summary>👂 Hear again</summary><div class="row">
+    <button class="o" id="hLine" type="button">The target</button>
+    <button class="o" id="hLast" type="button">My last try</button>
+    <button class="o" id="hFirst" type="button">My first try</button>
+    <button class="o" id="hBest" type="button">My best try</button>
+    <p class="small" id="hmsg" style="width:100%"></p>
+  </div></details>
+
+
+  <details><summary>👀 Show me</summary><div>
+    <p class="small">For a parent or teacher. Boxes are the target; dots are the voice. How to read it: a dot inside a box is on the note; higher on the page is higher in pitch.</p>
+    <canvas id="graph" width="600" height="300"></canvas>
+  </div></details>
+
+  <details><summary>📝 This week</summary><div>
+    <p class="small">A short summary to bring to a lesson. No sound, no names.</p>
+    <textarea id="week" readonly></textarea>
+    <button class="o" id="copyWeek" type="button">📋 Copy</button>
+  </div></details>
+
+  <details><summary>🔧 Options</summary><div>
+    <div class="row"><button class="o" id="speak" type="button"></button></div>
+    <label class="small" for="vol">Sound volume</label><input type="range" id="vol" min="10" max="100" step="5">
+    <p class="small">Rests: after 10 tries in 30 minutes the circle takes a short rest.</p>
+  </div></details>
+
+  <details><summary>💬 Notes for improvement</summary><div>
+    <p class="small" id="famState">Family database: not signed in. Notes stay on this device.</p>
+    <div id="famSignIn">
+      <label class="small" for="famEmail">Family sign-in (email)</label>
+      <input type="text" id="famEmail" autocomplete="username" inputmode="email" autocapitalize="off">
+      <label class="small" for="famPass">Password</label>
+      <input type="password" id="famPass" autocomplete="current-password">
+      <div class="row"><button class="o" id="famGo" type="button">Sign in</button></div>
+      <p class="small">The password is not stored on this device; only the sign-in session is.</p>
+    </div>
+    <div class="row" id="famOut" hidden><button class="o" id="famBye" type="button">Sign out of the family database</button></div>
+    <textarea id="noteText" placeholder="What would make this better?"></textarea>
+    <div class="row"><button class="o" id="addNote" type="button">Save note</button><button class="o" id="syncNotes" type="button">☁️ Save to family database</button><button class="o" id="copyNotes" type="button">📋 Copy all</button></div>
+    <p class="small" id="syncMsg"></p>
+    <div id="notes"></div>
+  </div></details>
+
+  <details><summary>🧰 This device</summary><div>
+    <div class="row"><button class="o" id="showErr" type="button"></button><button class="o" id="erase" type="button">Erase this device</button></div>
+    <p class="small">Tries and takes stay on this device. Nothing is sent anywhere. Version <span id="ver"></span>.</p>
+  </div></details>
+</aside>
+<div id="errpanel" hidden></div>
+
+<script src="js/pitch.js?v=0.1.14"></script>
+<script src="js/fix.js?v=0.1.14"></script>
+<script src="js/analysis.js?v=0.1.14"></script>
+<script src="js/store.js?v=0.1.14"></script>
+<script src="js/family.js?v=0.1.14"></script>
+<script src="js/audio.js?v=0.1.14"></script>
+<script src="js/app.js?v=0.1.14"></script>
+<script src="js/fixmode.js?v=0.1.14"></script>
+</body></html>

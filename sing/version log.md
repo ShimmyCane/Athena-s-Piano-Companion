@@ -4,6 +4,7 @@ Every build changes three things, so a phone shows it loaded: the version number
 
 | Version | Build | Tint (page background) | What changed |
 |---|---|---|---|
+| 0.2.6 | 2027-01-02-1 | sky `#e3f2ff` | The new look shared with the piano pages (`../css/theme.css`); a Home button. The look before it is in `../archive/v1/sing/` |
 | 0.2.5 | 2026-12-17-1 | peach `#ffe4c8` | Settings panels fold away (closed on a small screen); the main buttons in one row at the bottom; shorter opening message |
 | 0.2.4 | 2026-12-16-1 | peach `#ffe4c8` | Hold longer: a song speed slider in Songs (100% to 250% slower) stretches the whole song, so each note is held for longer (from a note asking for a slider to practise holding notes) |
 | 0.2.3 | 2026-12-15-12 | peach-sand `#ffdcb8` | Settings: a link to Athena's play along (its own page, in the play along folder) |

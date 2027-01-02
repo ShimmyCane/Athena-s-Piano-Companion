@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Athena's play along</title>
-<link rel="stylesheet" href="css/play.css?v=0.1.29">
+<title>Falling notes</title>
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="stylesheet" href="css/play.css?v=0.1.30">
+<link rel="stylesheet" href="../../css/theme.css?v=2.0.0">
+<link rel="icon" href="../../img/app.svg">
+<link rel="apple-touch-icon" href="../../img/app.png">
 </head>
 <body>
 <canvas id="rain" aria-label="Falling notes"></canvas>
 
-<div class="title">🌧️ Athena's play along</div>
+<a class="btn icon homeBtn" href="../../index.html" aria-label="Home" title="Home"><svg class="ic" aria-hidden="true"><use href="../../img/icons.svg#home"/></svg></a>
+<div class="title">Falling notes</div>
 
 <div class="controls">
   <button id="listen" class="btn big" type="button">▶ Listen</button>
@@ -26,7 +31,7 @@
 <div id="timer" class="timer" aria-live="off" hidden>0.0 s</div>
 
 <button id="gear" class="gear" type="button" aria-label="Settings">
-  <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#2f2d3d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="24" r="7"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.3 4.3M33.8 33.8l4.3 4.3M9.9 38.1l4.3-4.3M33.8 14.2l4.3-4.3"/></g></svg>
+  <svg class="ic" aria-hidden="true"><use href="../../img/icons.svg#gear"/></svg>
 </button>
 
 <aside id="drawer" class="drawer" aria-hidden="true" hidden>
@@ -143,17 +148,17 @@
   </section>
 </aside>
 
-<script src="js/tunes.js?v=0.1.29"></script>
-<script src="js/family.js?v=0.1.29"></script>
-<script src="js/smf.js?v=0.1.29"></script>
-<script src="js/smfwrite.js?v=0.1.29"></script>
-<script src="js/chord.js?v=0.1.29"></script>
-<script src="js/take.js?v=0.1.29"></script>
-<script src="js/sustain.js?v=0.1.29"></script>
-<script src="js/voice.js?v=0.1.29"></script>
-<script src="js/midi.js?v=0.1.29"></script>
-<script src="js/duet.js?v=0.1.29"></script>
-<script src="js/savefile.js?v=0.1.29"></script>
-<script src="js/rain.js?v=0.1.29"></script>
+<script src="js/tunes.js?v=0.1.30"></script>
+<script src="js/family.js?v=0.1.30"></script>
+<script src="js/smf.js?v=0.1.30"></script>
+<script src="js/smfwrite.js?v=0.1.30"></script>
+<script src="js/chord.js?v=0.1.30"></script>
+<script src="js/take.js?v=0.1.30"></script>
+<script src="js/sustain.js?v=0.1.30"></script>
+<script src="js/voice.js?v=0.1.30"></script>
+<script src="js/midi.js?v=0.1.30"></script>
+<script src="js/duet.js?v=0.1.30"></script>
+<script src="js/savefile.js?v=0.1.30"></script>
+<script src="js/rain.js?v=0.1.30"></script>
 </body>
 </html>

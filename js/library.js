@@ -27,13 +27,13 @@
     var album = h('input', { type: 'text', 'class': 'fld', value: t.album }); album.addEventListener('input', function () { t.album = album.value; save(t); });
     var fname = h('input', { type: 'text', 'class': 'fld', value: t.file_name }); fname.addEventListener('input', function () { t.file_name = fname.value; save(t); });
     var desc = h('textarea', { rows: 2, placeholder: 'A few words about it' }); desc.value = t.description || ''; desc.addEventListener('input', function () { t.description = desc.value; save(t); });
-    var cv = h('canvas', { width: 600, height: 34 }); PC.drawPeaks(cv, t.peaks || [], '#2f2d3d');
+    var cv = h('canvas', { width: 600, height: 34 }); PC.drawPeaks(cv, t.peaks || [], '#25305e');
     var dl = h('button', { 'class': 'btn small', type: 'button', text: '⬇ File' });
     dl.addEventListener('click', async function () {
       try { var b = await Store.blobFor(t), a = h('a', { href: URL.createObjectURL(b), download: t.file_name || (t.name + '.wav') }); document.body.appendChild(a); a.click(); a.remove(); }
       catch (e) { PC.err('Download', e); }
     });
-    return h('div', { 'class': 'trow', style: 'border-left-color:' + (t.color || '#2f2d3d') }, [play, h('div', {}, [
+    return h('div', { 'class': 'trow', style: 'border-left-color:' + (t.color || '#25305e') }, [play, h('div', {}, [
       h('div', { 'class': 'fields' }, [field('Name', name), field('Artist', player), field('Album', album), field('File name', fname),
         h('div', { 'class': 'wide' }, [cv]), h('div', { 'class': 'wide' }, [field('Description', desc)])]),
       h('div', { 'class': 'meta' }, [stars(t, function () { save(t); }), h('span', { text: PC.fmt((t.duration_ms || 0) / 1000) }),

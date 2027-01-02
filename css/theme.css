@@ -1,0 +1,98 @@
+/* The look of every page (the piano pages, Sing along and its play along): loaded last, after the page's own styles.
+   Morning sky, white cards, candy colours. Change a token here and every page follows. Version 1's look is in archive/v1. */
+@font-face { font-family: "Quicksand"; src: url("fonts/quicksand.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Fredoka"; src: url("fonts/fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+:root {
+  --ink: #25305e; --paper: #ffffff; --vanilla: #e3f2ff;
+  --coral: #ff8f7e; --peach: #ffc9a8; --sun: #ffd54f; --mint: #8be3bd; --sage: #bfeeb0; --sky: #a5dcff; --lilac: #d2c1ff;
+  --line: 2px solid rgba(37,48,94,.16);
+  --line2: 2px solid rgba(37,48,94,.16);
+  --lift: 0 4px 0 rgba(37,48,94,.16), 0 12px 22px -10px rgba(37,48,94,.4);
+  --lift2: 0 3px 0 rgba(37,48,94,.14), 0 8px 14px -8px rgba(37,48,94,.35);
+  --press: 0 1px 0 rgba(37,48,94,.2);
+  --display: "Fredoka", "Quicksand", ui-rounded, system-ui, sans-serif;
+  --spring: cubic-bezier(.3, 1.5, .5, 1);
+  --room: var(--sky);                 /* each page's own colour, set below */
+}
+.recPage { --room: var(--coral); } .playPage { --room: var(--mint); } .listPage { --room: var(--sage); } .browsePage { --room: var(--sun); }
+.compPage { --room: var(--lilac); } .alongPage { --room: var(--peach); }
+
+/* the sky: a fixed layer, so it never repaints while a page scrolls */
+html { background: #e3f2ff; }
+body { background: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60vmax 40vmax at 100% 0, color-mix(in srgb, var(--room) 45%, transparent), transparent 70%) 0 0 / 100% 100% no-repeat, linear-gradient(#d3ecff, #f2f8ff 55%, #fff3e6); }
+
+h1, h2, h3, .drawerTitle, .panelTitle, .bigWord, .count, .title, .pTitle, .pPanel h2 { font-family: var(--display); font-weight: 600; }
+:focus-visible { outline: 3px solid #2f6fe0; outline-offset: 3px; }
+.ic { width: 1.5em; height: 1.5em; flex: none; display: inline-block; vertical-align: -.4em; overflow: visible; }
+
+/* buttons: white keys that dip when pressed */
+.btn { background: var(--paper); }
+.btn, .chip, .pill, .playerBtn, .gear, .seg button, .groupBtn, .starFilter button, .songCard, .card, .barBtn, .trow .play, .brow .play {
+  transition: transform .18s var(--spring), box-shadow .18s ease, background-color .2s ease; touch-action: manipulation; }
+.btn.wide { justify-content: flex-start; }
+.btn.icon { background: var(--paper); }
+.pill, .chip, .playerBtn, .groupBtn, .starFilter button, input[type=text].fld { font-weight: 700; } .pill { font-size: 14px; }
+@media (hover: hover) {
+  .btn:not(:disabled):not(:active):not([aria-pressed="true"]):hover, .gear:not(:active):hover, .card:not(.playing):hover, .groupBtn:not(.on):hover, .playerBtn:not(:active):hover { transform: translateY(-2px); }
+}
+.gear { background: var(--paper); border-color: transparent; }
+.gear .ic { width: 38px; height: 38px; transition: transform .5s var(--spring); }
+.gear:hover .ic { transform: rotate(45deg); }
+
+/* headers */
+.bar { background: rgba(227,242,255,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.bar h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; min-width: 0; }
+.bar .btn.icon .ic, .quick .btn.icon .ic { width: 32px; height: 32px; }
+.quick .btn.icon { background: var(--paper); }
+.selbar { background: none; }
+
+/* panels: white cards with a quiet title row */
+.panel, .stCard, .pPanel { border: 0; border-radius: 24px; box-shadow: 0 2px 0 rgba(37,48,94,.08), 0 14px 30px -18px rgba(37,48,94,.45); }
+.panelHead { background: transparent; }
+.panelMark, .chev { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--vanilla); transition: transform .25s var(--spring); }
+.panel:not([data-collapsed="true"]):not(.closed) > .panelBody { animation: unfold .28s ease-out; }
+.panelBody { padding-top: 4px; } .panelBody .hint { margin: 8px 0; min-height: 0; }
+.drawer { border-left: 0; border-radius: 28px 0 0 28px; background: #f3f9ff; transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
+.drawer.open { box-shadow: -20px 0 60px rgba(37,48,94,.3); }
+.drawerHead { background: #f3f9ff; }
+.drawer h3.pageGroup { margin: 12px 2px 2px; font-size: 15px; opacity: .75; }
+
+/* fields keep a clear edge */
+input[type=email], input[type=password], input[type=search], input[type=text], input[type=number], input[type=text].fld, textarea, select, .field,
+#st-name, #st-barTo, #st-setup select, #st-setup input[type=number], .pRow select { border: 2px solid rgba(37,48,94,.5); background: #fff; }
+input[type=range], input[type=checkbox], .check input, .row.check input, .brow input[type=checkbox] { accent-color: #e8594a; }
+
+/* rows of takes */
+.trow, .brow, .tracks li, .card, .groupBtn, .pickItem, .songCard { border-radius: 20px; }
+.groupBtn, .songCard, .seg button, .starFilter button { background-color: var(--paper); }
+.groupBtn.on, .songCard.on, .seg button.on { background-color: var(--mint); } .starFilter button.on { background-color: var(--sun); }
+.brow.gone { background: #eef1f7; }
+.stars button { color: #c3cbdd; } .stars button.on { color: #f59f00; }
+.now { border-top: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -10px 34px -12px rgba(37,48,94,.35); }
+.errors { background: #ffe9e5; }
+
+/* the recording circle */
+.bigWrap .big { border: 6px solid #fff; --glow: 0 10px 0 rgba(37,48,94,.14), 0 30px 50px -20px rgba(37,48,94,.5);
+  box-shadow: var(--glow), 0 0 0 calc(var(--lv) * 26px) rgba(37,48,94,.10); }
+.bigWrap .big:active { box-shadow: 0 3px 0 rgba(37,48,94,.2); }
+.bigWrap::before { content: ""; position: absolute; inset: 0; margin: auto; width: 100%; aspect-ratio: 1; border-radius: 50%; border: 5px solid #fff; opacity: 0; pointer-events: none; }
+.bigWrap:has(.big[data-state="waiting"])::before { animation: ripple 3s ease-out infinite; }
+.bigIcon .ic { width: 1.15em; height: 1.15em; display: block; }
+.strip { background: linear-gradient(transparent, rgba(255,243,230,.96) 40%); }
+.dots i { border-color: rgba(37,48,94,.25); }
+
+@keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes ripple { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.28); } }
+
+/* Sing along pages: a way home, beside the title */
+.homeBtn { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); z-index: 6; }
+.homeBtn + .title { left: calc(max(12px, env(safe-area-inset-left)) + 64px); top: calc(max(10px, env(safe-area-inset-top)) + 14px); }
+
+/* going from page to page fades instead of flashing (browsers that know how).
+   The switch itself, @view-transition, is in each page's <head>: in a linked file it can arrive too late. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -1,6 +1,7 @@
 // The version log, built into the page (the last of three fallbacks: live database, then this device's copy).
 // Keep it in step with "version log.md". Newest first.
 window.BUNDLED_VERSIONS = [
+  { version: '0.2.6', build: '2027-01-02-1', tint: '#e3f2ff', what: 'The new look shared with the piano pages (css/theme.css), and a Home button' },
   { version: '0.2.5', build: '2026-12-17-1', tint: '#ffe4c8', what: 'Settings panels fold away; the main buttons in one row at the bottom' },
   { version: '0.2.4', build: '2026-12-16-1', tint: '#ffe4c8', what: 'Hold longer: a song speed slider (100% to 250% slower) stretches the whole song, so each note is held for longer' },
   { version: '0.2.3', build: '2026-12-15-12', tint: '#ffdcb8', what: 'Settings link to Athena\'s play along (its own page, in the play along folder)' },

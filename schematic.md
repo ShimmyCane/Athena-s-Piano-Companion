@@ -15,7 +15,7 @@ A companion that sits beside the digital piano and listens while Athena (and som
 | Options visible | one big circle; who is playing (two chips); three page buttons |
 | ⚙️ holds | everything secondary (count-in, pause, stop ways, voice phrases, card look, database, notes, errors) |
 | Panels | collapsible; ⚙️ sections closed except the first |
-| Palette | pastel family look (vanilla, sage, peach, mint, coral); 3px ink lines; offset shadows |
+| Palette | since 2.0.0: morning sky, white cards, candy colours, soft shadows (`css/theme.css`). Before: vanilla, 3px ink lines, offset shadows (`archive/v1`) |
 | Database | Family project, family login, tables `pc_*`, bucket `pc-takes`; device first |
 | Private data | recordings are never committed; they live in the browser and the private bucket |
 | Skills | `ipad_website`, `settings_gear`, `feedback_notes`, `project_track`, `supabase_link` |
@@ -24,7 +24,7 @@ A companion that sits beside the digital piano and listens while Athena (and som
 
 | Page | File | Purpose |
 |---|---|---|
-| Home | `index.html` | big buttons to every page; today; days; back to where you were |
+| Home | `index.html` | Record first, a little piano to tap, then three groups: Play and make (Play along, Studio, Compose), Sing (Sing along, Falling notes, Practise a song), Listen and keep (Listen, Library, Browse); today; days; back to where you were |
 | Record | `record.html` | hands-free recording loop |
 | Listen | `player.html` | albums, artists, ratings, playlists; playback |
 | Library | `library.html` | edit take details; playback; download a file; delete |
@@ -62,8 +62,9 @@ Notes for improvement in ⚙️ on every page (`02 Refs/Skills/feedback_notes.md
 
 1. ✅ 0.1.0 — everything above.
 2. ✅ 0.2.0 — round 2 from the first notes: 2 s pause trim, Ways to start and start notes, more stop phrases, recycle bin, sessions per day, Browse, Home, player cycle, Compose quick bar and pinch.
-3. Next: apply SQL 002; real-piano test of 0.2.0; fixes from new notes.
-4. Later: MIDI input (laptop Chrome), beat grid in Compose, time-stretch, a "hold to stop" circle, share a take.
+3. ✅ 2.0.0 — the new look on every page, Home in three groups, version 1 kept in `archive/v1`. Checked in headless Chromium only.
+4. Next: real-piano test of 0.2.0; fixes from new notes.
+5. Later: MIDI input (laptop Chrome), beat grid in Compose, time-stretch, a "hold to stop" circle, share a take.
 
 ## Risks and limits
 

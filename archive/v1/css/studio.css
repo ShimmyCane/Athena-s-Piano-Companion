@@ -1,0 +1,30 @@
+/* The studio inside Play along (js/studio.js): record from a MIDI keyboard, see it, reshape it, play it back. */
+body.studioOn { overflow: auto; height: auto; }
+body.studioOn .along { display: none !important; }
+.studio { scroll-margin-top: 120px; width: 100%; max-width: 980px; margin: 0 auto; padding: 0 12px 40px; box-sizing: border-box; }
+.stCard { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 12px; margin: 0 0 14px; }
+.studio .row, #st-setup .row { justify-content: flex-start; gap: 10px; margin: 6px 0; }
+.studio .hint, #st-setup .hint { font-size: 14px; min-height: 0; max-width: none; white-space: normal; margin: 4px 0; }
+.studio .btn.stBig { background: var(--mint); }
+.studio .btn.rec { background: var(--coral); }
+.studio .btn:disabled, #st-setup .btn:disabled { opacity: .5; cursor: default; }
+.studio .msg { font-weight: 700; margin: 6px 0; }
+#st-noteInfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#st-setup select, #st-setup input[type=number] { min-height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; padding: 0 8px; max-width: 100%; }
+#st-setup input[type=number] { width: 90px; }
+#st-setup .btn[aria-pressed="false"] { background: var(--paper); opacity: .7; }
+#st-setup .btn[aria-pressed="true"] { background: var(--mint); }
+.scroll { overflow-x: auto; border: 3px solid var(--ink); border-radius: 14px; }
+#st-roll { display: block; height: 360px; background: #fff; touch-action: none; }
+#st-score { display: block; background: #fffdf7; }
+#st-wf { display: block; width: 100%; height: 300px; }
+.wrap { border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
+.bars { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; }
+.barBtn { flex: 0 0 auto; min-height: 44px; min-width: 64px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.barBtn:hover { background: #dfe6ff; }
+.barBtn[aria-pressed="true"] { background: #b9c8ff; }
+#st-dev { white-space: pre-line; }
+.sheet { max-height: 80vh; overflow: auto; }
+#st-name, #st-barTo { min-height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; padding: 0 8px; }
+#st-name { flex: 1; min-width: 180px; max-width: 420px; }
+.studio .btn[aria-pressed="true"] { background: #b9c8ff; }

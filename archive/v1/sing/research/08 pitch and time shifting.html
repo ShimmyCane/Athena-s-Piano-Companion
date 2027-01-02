@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Athena's Sing Along: pitch and time, explained</title>
+<style>
+body{margin:0;background:#fff8ec;color:#3a3340;font:17px/1.45 "Quicksand","Trebuchet MS",system-ui,sans-serif;padding:16px 16px 60px;max-width:760px}
+h1{font-size:1.5em;margin:6px 0}h2{font-size:1.2em;margin:22px 0 6px}
+.card{background:#fff;border:3px solid #3a3340;border-radius:18px;box-shadow:0 4px 0 #3a3340;padding:12px 14px;margin:12px 0}
+svg{width:100%;height:auto;display:block}
+.k{font-weight:700}.small{font-size:.9em;opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:.95em}td,th{border:2px solid #3a3340;padding:6px;text-align:left;vertical-align:top}th{background:#ffe9a8}
+.say{background:#cfeedd;border:2.5px solid #3a3340;border-radius:12px;padding:8px 10px}
+</style></head><body>
+<h1>Changing a note's pitch without changing its length</h1>
+<p class="small">Level: 101, with pictures. Written 2026-12-14. Sources at the end. Plain-words first; the picture numbers are the ones to check.</p>
+
+<div class="say"><span class="k">The short answer:</span> Shifting a note's pitch by resampling it (what the page does now) also changes its length. To keep the length, a program must cut the sound into small pieces and rearrange them. Two families do this: <b>SoundTouch</b> (time-stretch first, then resample) and <b>PSOLA</b> (move the pitch pieces closer or further apart).</div>
+
+<h2>1. The problem: resampling changes both</h2>
+<div class="card">
+<svg viewBox="0 0 640 220" role="img" aria-label="Resampling makes a sound higher and shorter together">
+  <text x="10" y="22" font-size="16" font-weight="700">Original note (1.0 s)</text>
+  <path d="M10,60 C40,20 70,100 100,60 S160,20 190,60 S250,100 280,60 S340,20 370,60 S430,100 460,60 S520,20 550,60 S600,100 630,60" fill="none" stroke="#3a3340" stroke-width="3"/>
+  <line x1="10" y1="60" x2="630" y2="60" stroke="#ccc" stroke-dasharray="4 4"/>
+  <text x="10" y="120" font-size="16" font-weight="700">Resampled to a higher pitch (1.0 s becomes 0.8 s)</text>
+  <path d="M10,150 C30,110 50,190 70,150 S110,110 130,150 S170,190 190,150 S230,110 250,150 S290,190 310,150 S350,110 370,150 S410,190 430,150" fill="none" stroke="#c0392b" stroke-width="3"/>
+  <line x1="10" y1="150" x2="630" y2="150" stroke="#ccc" stroke-dasharray="4 4"/>
+  <text x="10" y="205" font-size="14">Higher pitch, but the note also got shorter. The timing moved with the pitch.</text>
+</svg>
+<p class="small">This is what the nudge does today: a note moved 25 cents up is about 1.5% shorter. Small, but it is audible in a held note and it shifts the rest of the phrase.</p>
+</div>
+
+<h2>2. SoundTouch: stretch first, then resample</h2>
+<div class="card">
+<p>SoundTouch (by Olli Parviainen) changes tempo and pitch separately. For a higher pitch, it first <b>stretches</b> the sound to a longer duration without changing its pitch, then <b>resamples</b> it back to the original length, which raises the pitch. The stretch step is a time-domain method: it copies short overlapping windows and joins them where the waveform matches best (WSOLA-like).</p>
+<svg viewBox="0 0 640 170" role="img" aria-label="Stretch then resample">
+  <text x="10" y="20" font-size="15" font-weight="700">1. Stretch (longer, same pitch)</text>
+  <rect x="10" y="30" width="300" height="34" rx="8" fill="#d6e8ff" stroke="#3a3340" stroke-width="2.5"/>
+  <text x="20" y="52" font-size="14">1.0 s → 1.25 s, pitch unchanged</text>
+  <text x="10" y="95" font-size="15" font-weight="700">2. Resample (shorter, higher)</text>
+  <rect x="10" y="105" width="240" height="34" rx="8" fill="#ffd6e0" stroke="#3a3340" stroke-width="2.5"/>
+  <text x="20" y="127" font-size="14">1.25 s → 1.0 s, pitch up by the same ratio</text>
+  <text x="10" y="162" font-size="13">Net: the pitch changes and the length stays the same.</text>
+</svg>
+<ul class="small">
+  <li><b>Good for:</b> a steady sung note; it is fast and runs in real time.</li>
+  <li><b>Weak point:</b> large changes and very high voices can sound smeared or "robotic"; pieces that repeat too often can echo.</li>
+  <li><b>Delay:</b> the published figure is about 100 ms of latency (older README; check the current one).</li>
+</ul>
+</div>
+
+<h2>3. PSOLA: move the pitch pieces closer or further apart</h2>
+<div class="card">
+<p>PSOLA cuts the voice into <b>one piece per pitch period</b> (the wave repeats every period; in a sung note, each cycle is one piece). To raise the pitch, the pieces are laid <b>closer together</b>; to lower it, <b>further apart</b>. Length changes are made by repeating or dropping pieces. Because each piece keeps its own shape, the vowel sound (the envelope) stays close to the original.</p>
+<svg viewBox="0 0 640 230" role="img" aria-label="PSOLA pitch periods moved closer together">
+  <text x="10" y="20" font-size="15" font-weight="700">Original: pieces at the pitch marks (●)</text>
+  <path d="M10,60 C20,30 30,90 40,60 S60,30 70,60 S90,90 100,60 S120,30 130,60 S150,90 160,60 S180,30 190,60 S210,90 220,60 S240,30 250,60" fill="none" stroke="#3a3340" stroke-width="2.5"/>
+  <g fill="#3a3340"><circle cx="40" cy="78" r="4"/><circle cx="100" cy="78" r="4"/><circle cx="160" cy="78" r="4"/><circle cx="220" cy="78" r="4"/></g>
+  <text x="10" y="120" font-size="15" font-weight="700">Raised: the same pieces, placed closer (the pitch goes up, the length goes down)</text>
+  <path d="M10,160 C15,140 20,170 25,160 S35,140 40,160 S50,170 55,160 S65,140 70,160 S80,170 85,160 S95,140 100,160 S110,170 115,160 S125,140 130,160" fill="none" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="10" y="210" font-size="13">To keep the length, the program repeats pieces until the duration matches.</text>
+</svg>
+<ul class="small">
+  <li><b>Good for:</b> a clean, natural singing or speech voice; the method autotune-style tools use.</li>
+  <li><b>Weak point:</b> needs a reliable pitch-mark track on every voiced cycle (we have YIN, which gives a pitch, not yet the exact marks). Large pitch moves and breathy or unvoiced parts can distort.</li>
+  <li><b>Cost:</b> more code to write and test; needs a careful test on real singing.</li>
+</ul>
+</div>
+
+<h2>4. Options for this project</h2>
+<div class="card">
+<table>
+<tr><th>Option</th><th>What it does</th><th>Licence (check)</th><th>Fit for one note at a time</th></tr>
+<tr><td>Keep resampling (today)</td><td>Pitch and length move together</td><td>Ours</td><td>Quick, but the timing drifts</td></tr>
+<tr><td>SoundTouch (C++ library, or the JavaScript ports soundtouch-js and @soundtouchjs)</td><td>Separate pitch and tempo; real-time through an AudioWorklet in the newer packages</td><td>LGPL. The source headers in v1.6 say LGPL 2.1 or later; check the current license file. The newer npm packages need their own check.</td><td>Good: a per-note pitch change with the length kept</td></tr>
+<tr><td>Our own PSOLA</td><td>Same as the description above</td><td>Ours</td><td>Best control, most work and most risk</td></tr>
+<tr><td>Signalsmith Stretch (WASM)</td><td>Modern pitch and time library for Web Audio</td><td>Check on npm before use</td><td>Possible; not yet looked at closely</td></tr>
+</table>
+<p class="small">The LGPL matters if we copy the code into the page: the page would need the licence text and a note in <code>THIRD-PARTY.md</code>. Using a library as a separate file, and not changing it, is simpler to keep correct. Check with the licence file before any copy.</p>
+</div>
+
+<h2>What this means for the next step</h2>
+<div class="card">
+<p>For a note moved up or down, a library that keeps the length (SoundTouch or a similar one) is the practical start. Our own PSOLA can come later, once we have a test on Athena's voice. Test every choice on a made-up tone first, then on her recording, and listen on the iPad.</p>
+</div>
+
+<h2>Sources</h2>
+<ul class="small">
+<li><a href="https://github.com/Bilibili/soundtouch">SoundTouch audio processing library (README, v1.9.2)</a> (tempo and pitch independently; WSOLA-like stretch; LGPL)</li>
+<li><a href="https://sources.debian.org/src/soundtouch/1.6.0-3/source/SoundTouch/TDStretch.cpp">SoundTouch TDStretch.cpp, v1.6.0 (LGPL header)</a></li>
+<li><a href="https://github.com/ZVK/soundtouch-js">soundtouch-js (JavaScript port)</a></li>
+<li><a href="https://www.npmjs.com/package/@soundtouchjs/audio-worklet">@soundtouchjs/audio-worklet (AudioWorklet)</a></li>
+<li><a href="https://npmjs.com/package/signalsmith-stretch">signalsmith-stretch</a></li>
+<li><a href="https://speechprocessingbook.aalto.fi/Representations/Pitch-Synchoronous_Overlap-Add_PSOLA.html">Aalto speech processing book: PSOLA</a></li>
+<li><a href="https://www.wikipedia.org/wiki/PSOLA">PSOLA (Wikipedia)</a></li>
+</ul>
+<p class="small">Notes: the search summaries were read, not the full pages. The SoundTouch latency figure and the licence of the newest JavaScript packages still need checking on the source pages.</p>
+</body></html>

@@ -13,7 +13,9 @@
   };
   function setState(s, hintText) {
     state = s; big.dataset.state = s; document.body.dataset.state = s;
-    icon.textContent = s === 'waiting' && S.input === 'midi' ? '🎹' : LOOK[s][0]; word.textContent = LOOK[s][1];
+    var pic = s === 'waiting' && S.input === 'midi' ? '🎹' : LOOK[s][0];
+    icon.textContent = pic; if (pic === '🎹') icon.replaceChildren(Chrome.icon('record'));   // the piano is a drawing, the rest are signs
+    word.textContent = LOOK[s][1];
     if (hintText !== undefined) hint.textContent = hintText;
     if (s !== 'ending') { count.textContent = ''; big.classList.remove('blink'); }
     if (s !== 'countin') dotsEl.querySelectorAll('i').forEach(function (d) { d.classList.remove('on'); });

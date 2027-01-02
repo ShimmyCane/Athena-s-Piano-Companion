@@ -4,18 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Record</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎹%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=0.8.0">
-<link rel="stylesheet" href="css/companion.css?v=0.8.0">
+<link rel="icon" href="img/app.svg">
+<link rel="apple-touch-icon" href="img/app.png">
+<meta name="theme-color" content="#d3ecff">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="stylesheet" href="css/app.css?v=2.0.0">
+<link rel="stylesheet" href="css/companion.css?v=2.0.0">
+<link rel="stylesheet" href="css/theme.css?v=2.0.0">
 </head>
 <body class="recPage">
 <header class="topbar">
   <div class="who" id="who"></div>
   <nav class="quick">
-    <a class="btn icon" href="index.html" aria-label="Home" title="Home">🏠</a>
-    <a class="btn icon" href="player.html" aria-label="Listen" title="Listen">🎧</a>
-    <a class="btn icon" href="library.html" aria-label="Library" title="Library">📚</a>
-    <a class="btn icon" href="compose.html" aria-label="Compose" title="Compose">🎛️</a>
+    <a class="btn icon" href="index.html" aria-label="Home" title="Home"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#home"/></svg></a>
+    <a class="btn icon" href="player.html" aria-label="Listen" title="Listen"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#listen"/></svg></a>
+    <a class="btn icon" href="library.html" aria-label="Library" title="Library"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#library"/></svg></a>
+    <a class="btn icon" href="compose.html" aria-label="Compose" title="Compose"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#compose"/></svg></a>
   </nav>
   <button class="pill" id="pill" type="button">💾 this device</button>
 </header>
@@ -23,7 +27,7 @@
 <main class="stage">
   <div class="bigWrap">
     <button class="big" id="big" type="button" data-state="idle" aria-live="polite">
-      <span class="bigIcon" id="bigIcon">🎹</span>
+      <span class="bigIcon" id="bigIcon"><svg class="ic" aria-hidden="true"><use href="img/icons.svg#record"/></svg></span>
       <span class="bigWord" id="bigWord">Tap to wake</span>
     </button>
     <div class="count" id="count" aria-hidden="true"></div>
@@ -37,18 +41,18 @@
   <div class="stripEmpty" id="stripEmpty">Your takes will show up here</div>
 </section>
 
-<script src="js/app.js?v=0.8.0"></script>
-<script src="js/family.js?v=0.8.0"></script>
-<script src="js/store.js?v=0.8.0"></script>
-<script src="js/notes.js?v=0.8.0"></script>
-<script src="js/chrome.js?v=0.8.0"></script>
-<script src="js/cues.js?v=0.8.0"></script>
-<script src="js/trim.js?v=0.8.0"></script>
-<script src="js/midiin.js?v=0.8.0"></script>
-<script src="js/listen.js?v=0.8.0"></script>
-<script src="js/voice.js?v=0.8.0"></script>
-<script src="js/players.js?v=0.8.0"></script>
-<script src="js/strip.js?v=0.8.0"></script>
-<script src="js/recorder.js?v=0.8.0"></script>
+<script src="js/app.js?v=2.0.0"></script>
+<script src="js/family.js?v=2.0.0"></script>
+<script src="js/store.js?v=2.0.0"></script>
+<script src="js/notes.js?v=2.0.0"></script>
+<script src="js/chrome.js?v=2.0.0"></script>
+<script src="js/cues.js?v=2.0.0"></script>
+<script src="js/trim.js?v=2.0.0"></script>
+<script src="js/midiin.js?v=2.0.0"></script>
+<script src="js/listen.js?v=2.0.0"></script>
+<script src="js/voice.js?v=2.0.0"></script>
+<script src="js/players.js?v=2.0.0"></script>
+<script src="js/strip.js?v=2.0.0"></script>
+<script src="js/recorder.js?v=2.0.0"></script>
 </body>
 </html>

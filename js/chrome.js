@@ -143,6 +143,7 @@
 
   // CHANGELOG-START: .github/workflows/changelog.yml adds one line here on every push to main (newest first).
   var CHANGELOG = [
+    "2.0.0 · 2027-01-02 · Home: keep the rooms clear of the settings button; Back to names the studio (#18) (4c918ce)",
     "2.0.0 · 2027-01-02 · Bug fixes from a headless run of 2.0.0: play marks, Compose loop and names, playlist order, a version (#17) (3f5fa28)",
     "2.0.0 · 2027-01-02 · New look on every page, Home in three groups, version 1 archived (2.0.0) (#16) (eac3bfe)",
     "0.8.0 · 2026-12-30 · Studio: bass staff, more headroom, several bars at once, delete rests; MIDI tool for takes (0.8.0) (#14) (187fdd7)",

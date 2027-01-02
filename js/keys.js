@@ -218,6 +218,7 @@
     var title = document.querySelector('.bar h1');                // the header names the one that is open
     title.textContent = on ? 'Studio' : 'Play along'; title.prepend(Chrome.icon(on ? 'studio' : 'play'));
     PC.store.set('studioOn', on);
+    PC.store.set('lastPage', on ? 'studio' : 'play');           // Home's "Back to" names the one that is open
     if (studioBtn) studioBtn.textContent = on ? '🎼 Back to the keys' : '🎹 Open the studio';
     if (!on) layout();
   }

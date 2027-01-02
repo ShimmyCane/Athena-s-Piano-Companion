@@ -27,7 +27,7 @@
     Chrome.init({ page: 'home', desc: 'Pick where to go. Everything you can change is in ⚙️ on each page.', sections: [] });
     rooms(); ToyKeys.mount($('toy'));
     var id = PC.store.get('lastPage', null), last = Chrome.PAGES.filter(function (p) { return p.id === id && p.group; })[0];
-    if (last) { $('cont').hidden = false; $('cont').href = last.href.split('#')[0]; $('cont').textContent = '↩ Back to ' + last.label; }
+    if (last) { $('cont').hidden = false; $('cont').href = last.href; $('cont').textContent = '↩ Back to ' + last.label; }
     PC.on('store', paint); paint();
   });
 })();

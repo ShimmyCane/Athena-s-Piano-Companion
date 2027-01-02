@@ -8,7 +8,7 @@
   var root = document.getElementById('studio'), prevHeld = [], timers = [], sounding = {}, outName = '';
   var KEY = 'athena_studio_take', PXS = 90, ROW = 14, KEEP = 'athena_studio_undo';
   var BLUE = '#1f5fd6';
-  var COL = { note: '#ffd0b5', sel: '#ff9e8a', edge: '#2f2d3d', line: '#e7dfd0', c: '#b9ad98' };
+  var COL = { note: '#ffd0b5', sel: '#ff9e8a', edge: '#25305e', line: '#d7e3f2', c: '#bfd0e8' };
   var st = { notes: [], bpm: 100, grid: 0.25, sel: -1, drag: null, rec: null, ctx: null, master: null, raf: 0, playing: false, t0: 0, endAt: 0, undo: null,
     bar: -1, hover: -1, name: '', loop: false, barEnd: 0, restSel: false, restHits: [], again: false, check: false, marks: {}, sheet: null, punch: null, alt: null, ghost: null, view: { wf: false, roll: true, score: true } };
   var cv = $('roll'), g = cv.getContext('2d');
@@ -369,7 +369,7 @@
     var notes = viewNotes().concat(st.ghost || []);
     notes.forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
     if (wf.width !== Math.round(W * dpr) || wf.height !== Math.round(WF.H * dpr)) { wf.width = Math.round(W * dpr); wf.height = Math.round(WF.H * dpr); }
-    wg.setTransform(dpr, 0, 0, dpr, 0, 0); wg.fillStyle = '#2f2d3d'; wg.fillRect(0, 0, W, WF.H);
+    wg.setTransform(dpr, 0, 0, dpr, 0, 0); wg.fillStyle = '#25305e'; wg.fillRect(0, 0, W, WF.H);
     var cw = W / (hi - lo + 1), live = !!st.rec, at = now !== undefined ? now : st.bar >= 0 ? st.bar * barSec() : 0, lit = {};
     if (live) at = st.rec.offset + recNow();
     notes.forEach(function (n) {
@@ -386,8 +386,8 @@
     });
     for (var m = lo; m <= hi; m++) {
       var black = [1, 3, 6, 8, 10].indexOf(m % 12) >= 0, x = (m - lo) * cw;
-      wg.fillStyle = lit[m] ? '#ffe08a' : black ? '#55516b' : '#fffdf7'; wg.fillRect(x, top, cw - 1, WF.keys);
-      if (m % 12 === 0) { wg.fillStyle = '#2f2d3d'; wg.font = '11px system-ui, sans-serif'; wg.fillText(nameOf(m), x + 2, WF.H - 6); }
+      wg.fillStyle = lit[m] ? '#ffe08a' : black ? '#55516b' : '#ffffff'; wg.fillRect(x, top, cw - 1, WF.keys);
+      if (m % 12 === 0) { wg.fillStyle = '#25305e'; wg.font = '11px system-ui, sans-serif'; wg.fillText(nameOf(m), x + 2, WF.H - 6); }
     }
   }
 
@@ -440,7 +440,7 @@
     var L = layout(); g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); g.clearRect(0, 0, L.W, L.H);
     for (var m = L.r.lo; m <= L.r.hi; m++) {
       var y = rowOf(m, L);
-      g.fillStyle = (m % 12 === 0) ? COL.c : (m % 12 === 2 || m % 12 === 4 || m % 12 === 5 || m % 12 === 7 || m % 12 === 9 || m % 12 === 11) ? '#fffdf7' : '#f4eee2';
+      g.fillStyle = (m % 12 === 0) ? COL.c : (m % 12 === 2 || m % 12 === 4 || m % 12 === 5 || m % 12 === 7 || m % 12 === 9 || m % 12 === 11) ? '#ffffff' : '#eef5fd';
       g.fillRect(0, y, L.W, ROW);
     }
     var q = gridSec();
@@ -450,7 +450,7 @@
     var chosen = st.rec ? null : st.notes[st.sel], gap = chosen ? gapBefore(chosen) : 0;
     if (gap > 0.02) {
       var gy = rowOf(chosen.midi, L) + 1;
-      g.fillStyle = 'rgba(47,45,61,.18)'; g.fillRect(xOf(chosen.start - gap), gy, xOf(gap) - 1, ROW - 2);
+      g.fillStyle = 'rgba(37,48,94,.18)'; g.fillRect(xOf(chosen.start - gap), gy, xOf(gap) - 1, ROW - 2);
     }
     viewNotes().forEach(function (n, i) {
       var x = xOf(n.start), w = Math.max(4, xOf(n.dur) - 2), y = rowOf(n.midi, L) + 1;
@@ -511,7 +511,7 @@
     var notes = viewNotes(), L = st.sheet = sheetLayout(notes, now), W = L.W * L.s, H = L.rows * L.H * L.s, dpr = sharp(W);
     if (sc.width !== Math.round(W * dpr) || sc.height !== Math.round(H * dpr)) { sc.width = Math.round(W * dpr); sc.height = Math.round(H * dpr); }
     sc.style.width = W + 'px'; sc.style.height = H + 'px';
-    sg.setTransform(dpr * L.s, 0, 0, dpr * L.s, 0, 0); sg.fillStyle = '#fffdf7'; sg.fillRect(0, 0, L.W, L.rows * L.H);
+    sg.setTransform(dpr * L.s, 0, 0, dpr * L.s, 0, 0); sg.fillStyle = '#ffffff'; sg.fillRect(0, 0, L.W, L.rows * L.H);
     // on each line: five lines, a clef sign, and a bar line every four beats
     var last = L.line ? Math.ceil((L.W - SC.lead) / L.beatPx / 4) * 4 : L.per;
     for (var row = 0; row < L.rows; row++) {
@@ -542,7 +542,7 @@
       if (SHARP[n.midi % 12]) { sg.fillStyle = ink; sg.font = '15px serif'; sg.fillText('♯', x - 16, y + 5); }
       sg.beginPath(); sg.ellipse(x, y, 5.5, 4, -0.3, 0, 6.283);
       if (k.fill) { sg.fillStyle = ink; sg.fill(); }
-      else { sg.fillStyle = '#fffdf7'; sg.fill(); sg.strokeStyle = ink; sg.stroke(); }     // half and whole: hollow heads
+      else { sg.fillStyle = '#ffffff'; sg.fill(); sg.strokeStyle = ink; sg.stroke(); }     // half and whole: hollow heads
       if (k.stem) {
         var up = dp >= E4 - 2 ? dp < E4 + 4 : dp < BASS + 4;        // below its staff's middle line                                              // below the middle line: stem up
         var sx = up ? x + 5 : x - 5, ey = up ? y - 32 : y + 32;

@@ -10,7 +10,7 @@
       opts = opts || {};
       var s = PC.settings, col = s.cardColor ? (t.color || PC.colorFor(t.take_no || 0)) : '';
       var c = h('button', { 'class': 'card', type: 'button', 'data-id': t.id, style: col ? 'background:' + col : null, 'aria-label': t.name + ' by ' + t.player });
-      if (s.cardWave) { var cv = h('canvas', { width: 160, height: 44 }); c.appendChild(cv); PC.drawPeaks(cv, t.peaks || [], '#2f2d3d'); }
+      if (s.cardWave) { var cv = h('canvas', { width: 160, height: 44 }); c.appendChild(cv); PC.drawPeaks(cv, t.peaks || [], '#25305e'); }
       if (s.cardNumber || (!s.cardWave && !s.cardColor)) c.appendChild(h('span', { 'class': 'cardNum', text: s.cardNumber ? t.name : '♪' }));
       c.appendChild(h('span', { 'class': 'cardMeta', text: (t.player || '?').charAt(0) + ' · ' + PC.fmt((t.duration_ms || 0) / 1000) + (t._up ? ' ☁️' : '') }));
       if (!opts.noPlay) c.addEventListener('click', function () { Strip.toggle(t); });

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var Sing = window.Sing = { version: '0.2.5', build: '2026-12-17-1', errors: [], settings: { vol: 70, showErr: false, song: 0, stretch: 1, keepPitch: false, keepCenter: null, range: null, fit: true, edits: {}, matchLast: false } };
+  var Sing = window.Sing = { version: '0.2.6', build: '2027-01-02-1', errors: [], settings: { vol: 70, showErr: false, song: 0, stretch: 1, keepPitch: false, keepCenter: null, range: null, fit: true, edits: {}, matchLast: false } };
   var SAVED = Store.get('canvas', null); if (SAVED) Sing.settings = Object.assign(Sing.settings, SAVED);
   function saveS() { Store.set('canvas', Sing.settings); }
   var LEAD = Songs.LEAD;
@@ -69,12 +69,12 @@
   function matchColour(t, m) {
     if (m == null) return null;
     if (Sing.settings.matchLast && ghostPts().length) {
-      var gm = ghostAt(t); if (gm == null) return '#2f2d3d';
+      var gm = ghostAt(t); if (gm == null) return '#25305e';
       var dg = Math.abs(m - gm) * 100; return dg < 50 ? '#3aa86a' : dg < 150 ? '#e8a33d' : '#ff7f6b';
     }
     var best = null;
     cur.notes.forEach(function (n) { if (t >= n.start - 0.05 && t <= n.start + n.dur + 0.05) { var d = Math.abs(m - n.midi) * 100; if (best === null || d < best) best = d; } });
-    if (best === null) return '#2f2d3d';
+    if (best === null) return '#25305e';
     return best < 50 ? '#3aa86a' : best < 150 ? '#e8a33d' : '#ff7f6b';
   }
 
@@ -84,7 +84,7 @@
     for (i = 1; i < tr.length; i++) {
       a = tr[i - 1]; b = tr[i];
       if (a.m == null || b.m == null || b.t - a.t > 0.25) continue;
-      c.globalAlpha = 0.7; c.strokeStyle = '#2f2d3d'; c.lineWidth = 12; c.lineCap = 'round';
+      c.globalAlpha = 0.7; c.strokeStyle = '#25305e'; c.lineWidth = 12; c.lineCap = 'round';
       c.beginPath(); c.moveTo(X(a.t), Y(a.m)); c.lineTo(X(b.t), Y(b.m)); c.stroke();
       c.globalAlpha = 1; c.strokeStyle = matchColour(b.t, b.m) || '#ff7f6b'; c.lineWidth = 7; c.shadowColor = c.strokeStyle; c.shadowBlur = 14;
       c.beginPath(); c.moveTo(X(a.t), Y(a.m)); c.lineTo(X(b.t), Y(b.m)); c.stroke(); c.shadowBlur = 0;
@@ -102,27 +102,27 @@
     c.clearRect(0, 0, W, H);
     var p = plot(), r = pitchRange();
     // the lead-in: a faint strip before the first note
-    c.fillStyle = 'rgba(47,45,61,0.06)'; c.fillRect(p.x0, p.y0, X(0) - p.x0, p.y1 - p.y0);
-    c.fillStyle = 'rgba(47,45,61,0.5)'; c.font = '600 14px "Quicksand", system-ui, sans-serif'; c.fillText('get ready', p.x0 + 8, p.y0 + 18);
+    c.fillStyle = 'rgba(37,48,94,0.06)'; c.fillRect(p.x0, p.y0, X(0) - p.x0, p.y1 - p.y0);
+    c.fillStyle = 'rgba(37,48,94,0.5)'; c.font = '600 14px "Quicksand", system-ui, sans-serif'; c.fillText('get ready', p.x0 + 8, p.y0 + 18);
     // grid lines for each semitone of the song's range
     c.strokeStyle = 'rgba(58,51,64,0.10)'; c.lineWidth = 1;
     for (var m = r.lo; m <= r.hi; m++) { c.beginPath(); c.moveTo(p.x0, Y(m)); c.lineTo(p.x1, Y(m)); c.stroke(); }
     // the bars
     cur.notes.forEach(function (n, k) {
       var x = X(n.start), w = X(n.start + n.dur) - x, y = Y(n.midi + 0.5), h = Y(n.midi - 0.5) - y;
-      c.fillStyle = BAND[k % BAND.length]; c.strokeStyle = '#2f2d3d'; c.lineWidth = 3.5;
+      c.fillStyle = BAND[k % BAND.length]; c.strokeStyle = '#25305e'; c.lineWidth = 3.5;
       c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 12) : c.rect(x, y, w, h); c.fill(); c.stroke();
-      c.fillStyle = '#2f2d3d'; c.font = '700 15px "Quicksand", system-ui, sans-serif'; c.fillText(nameOf(n.midi), x + 8, y - 8);
+      c.fillStyle = '#25305e'; c.font = '700 15px "Quicksand", system-ui, sans-serif'; c.fillText(nameOf(n.midi), x + 8, y - 8);
     });
     // the grey line of her last try for this song (the one to match, when the option is on)
     var gp = ghostPts();
-    if (gp.length) { c.strokeStyle = 'rgba(47,45,61,0.32)'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); gp.forEach(function (q, i) { if (i === 0) c.moveTo(X(q.t), Y(q.m)); else c.lineTo(X(q.t), Y(q.m)); }); c.stroke(); }
+    if (gp.length) { c.strokeStyle = 'rgba(37,48,94,0.32)'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); gp.forEach(function (q, i) { if (i === 0) c.moveTo(X(q.t), Y(q.m)); else c.lineTo(X(q.t), Y(q.m)); }); c.stroke(); }
     // her trail (while recording, and after a take, over the bars)
     drawTrail(playing && take ? playbackTrail() : trail);
     // the time bar
-    if (tBar !== null) { c.strokeStyle = '#2f2d3d'; c.globalAlpha = 0.45; c.lineWidth = 3; c.setLineDash([8, 10]); c.beginPath(); c.moveTo(X(tBar), p.y0 - 10); c.lineTo(X(tBar), p.y1 + 10); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    if (tBar !== null) { c.strokeStyle = '#25305e'; c.globalAlpha = 0.45; c.lineWidth = 3; c.setLineDash([8, 10]); c.beginPath(); c.moveTo(X(tBar), p.y0 - 10); c.lineTo(X(tBar), p.y1 + 10); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     // the count in the middle
-    if (counting > 0) { c.beginPath(); c.arc(W / 2, H / 2, 70, 0, 6.3); c.fillStyle = '#ffe08a'; c.fill(); c.strokeStyle = '#2f2d3d'; c.lineWidth = 3.5; c.stroke(); c.fillStyle = '#2f2d3d'; c.font = '700 72px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(counting), W / 2, H / 2 + 4); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+    if (counting > 0) { c.beginPath(); c.arc(W / 2, H / 2, 70, 0, 6.3); c.fillStyle = '#ffe08a'; c.fill(); c.strokeStyle = '#25305e'; c.lineWidth = 3.5; c.stroke(); c.fillStyle = '#25305e'; c.font = '700 72px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(counting), W / 2, H / 2 + 4); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
   }
 
   function say(t) { var m = $('msg'); m.textContent = t || ''; m.hidden = !t; }

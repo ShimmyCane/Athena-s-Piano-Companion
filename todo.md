@@ -40,3 +40,10 @@ Source: `pc_notes` (live). The seven notes from round 2 are built in 0.2.0 but s
 ## Round 4 — play along (new page, version 0.3.0)
 
 - [x] **Play along** (`play.html`): an on-screen piano to tap or drag across with a finger or mouse, sound made in the page. The keys take the bottom quarter of the screen, at the real piano proportions when they fit (3½ octaves at 1024 × 768), and a waterfall above them shows each note falling onto its key. Light measure lines every 4 beats, with a tiny measure number, can be turned off in ⚙️ → Keys. The controls (keys on screen, move, beats, microphone) are in ⚙️; "Show on the main screen" puts them above the waterfall. The waterfall shows 4 beats by default; a Beats slider on the page goes up to 16. Tempo (default 100 BPM) is in ⚙️ → Keys. Narrower / Wider changes how many keys show (1, 2, 3, 4 octaves or all 88), and Move slides the view. Optional microphone: the keys she plays on the piano light up, with the names listed under the keys. Built, headless-tested, not tried on the iPad.
+
+## Round 5 — the new look (2.0.0)
+
+- [x] Everything before it archived as version 1 (`archive/v1/`), linked from the bottom of Home.
+- [x] One shared look for every page (`css/theme.css`), two fonts, a drawing for each page, soft page changes.
+- [x] Home in three groups, with direct ways into the Studio, Falling notes and Practise a song, which had been tucked inside other pages.
+- [ ] Jimmy: try it on the iPad (Safari): the little piano on Home, page changes, the listening ring while recording.

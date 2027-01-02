@@ -1,0 +1,16 @@
+/* Practice page: the Sing along look, with the page allowed to scroll (the main page is one fixed canvas). */
+html, body { height: auto; overflow: auto; }
+body.practice { max-width: 880px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+
+.pTop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.pTitle { margin: 0; font: 700 24px/1.2 "Quicksand", system-ui, sans-serif; }
+
+.pPanel { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 14px; margin: 0 0 16px; }
+.pPanel h2 { margin: 0 0 4px; font: 700 20px/1.2 "Quicksand", system-ui, sans-serif; }
+.pRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.pRow select { min-height: 48px; padding: 0 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; }
+.shiftVal { min-width: 70px; text-align: center; font-weight: 700; }
+
+.fileIn { display: none; }
+.count { min-height: 60px; font: 700 52px/1 "Quicksand", system-ui, sans-serif; text-align: center; }
+#roll { display: block; width: 100%; height: 280px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; touch-action: none; }

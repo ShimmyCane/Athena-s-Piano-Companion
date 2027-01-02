@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sing Along: answer page</title>
+<style>
+:root{--ink:#3a3340;--paper:#fff8ec;--mint:#cfeedd;--peach:#ffd9c2;--sky:#d6e8ff;--sun:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.4 "Quicksand","Trebuchet MS",system-ui,sans-serif;padding:14px 14px 120px}
+h1{font-size:1.5em;margin:6px 0 2px}
+.sub{margin:0 0 14px;opacity:.85}
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px 24px 18px 26px;box-shadow:0 4px 0 var(--ink);padding:12px 14px;margin:0 0 16px}
+.card.done{background:#f3fff8}
+.qn{font-weight:700;background:var(--sun);border:2.5px solid var(--ink);border-radius:10px;padding:0 8px;margin-right:6px}
+.t{font-weight:700}.d{margin:6px 0 10px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+button{font:inherit;color:var(--ink);min-height:48px;border:2.5px solid var(--ink);border-radius:14px;background:var(--sky);box-shadow:0 3px 0 var(--ink);padding:8px 12px;text-align:left;touch-action:manipulation}
+button.sel{background:var(--mint);font-weight:700}
+button.sel::before{content:"✓ "}
+button.sug::after{content:"  (suggested)";font-size:.8em;opacity:.7}
+button.ns{background:var(--peach);text-align:center}
+textarea{width:100%;min-height:56px;margin-top:8px;border:2.5px solid var(--ink);border-radius:12px;padding:8px;font:inherit;background:#fffdf7}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:3px solid var(--ink);padding:10px 14px;display:flex;gap:10px;align-items:center}
+.bar button{flex:1;text-align:center;background:var(--mint)}
+#cnt{min-width:70px;font-weight:700}
+#out{display:none;width:100%;min-height:200px;margin:0 0 16px}
+.note{font-size:.85em;opacity:.8}
+</style></head><body>
+<h1>🎤 Sing along with Athena</h1>
+<p class="sub">Answer what you can. “Not sure yet” is a fine answer. Tap <b>Copy answers</b> at the bottom, then paste into the chat. Answers stay on this device while you work.</p>
+<p class="note">Context noted: she is at the beginning steps, moving toward high notes, not at full opera range.</p>
+<textarea id="out" readonly></textarea>
+<div id="qs"></div>
+<div class="bar"><span id="cnt"></span><button id="copy">📋 Copy answers</button></div>
+<script>
+(function(){
+'use strict';
+var KEY='athsing_answers_v02';
+var Q=[
+{id:'Q0',t:'Track',d:'Family play, iPad-first, few words, everything else in ⚙️.',o:['A. Family play'],s:0},
+{id:'R1',t:'The song and the note',d:'Which song, and which note or phrase is the first goal? She is at the beginning steps toward high notes, so a small target is fine (for example one note a little higher than comfortable).',o:['Use a placeholder note for now'],s:0,free:1},
+{id:'R2',t:'Separate from Piano Companion?',d:'Piano Companion is its own repo. Copy its mic, cue and circle ideas, and write the pitch part new.',o:['Separate project','Part of Piano Companion'],s:0},
+{id:'Q2',t:'How objectives are entered',d:'How does the ideal line get into the app?',o:['Tap notes on a small keyboard and set each length','Her teacher or a parent sings or plays it once and the app saves it','Import a MIDI or a short audio file'],s:0},
+{id:'Q3',t:'Transposing',d:'Fixed ideal line, or a plain “a bit lower” button?',o:['Transposable, with a “a bit lower” button','Fixed'],s:0},
+{id:'R3',t:'Silent count-in',d:'A visual 3-2-1 (the circle fills), then the guide tone, then listening. Avoids the speaker leaking into the take.',o:['Yes: silent count-in, guide tone, then listen','No: sound count-in'],s:0},
+{id:'R4',t:'What she hears back (first build)',d:'Pick any that apply.',o:['Guide tone, she sings, her take with the ideal line softly under it, one kind sentence','Add a “hear it corrected” button later','Live tone while she sings, later (needs headphones)','A soft chime up or down for flat or sharp'],s:0,multi:1},
+{id:'R5',t:'Loudness',d:'Only relative to her own last take (“kept the same sound on the high note”). No loudness number, no score, never “louder is better”.',o:['Yes','No, something else'],s:0},
+{id:'Q5',t:'Is a screen ever welcome?',d:'One big circle, and a pitch graph only inside ⚙️ for a parent or teacher.',o:['Yes, opt-in “show me” in ⚙️','No graph at all'],s:0},
+{id:'Q6',t:'Where takes live',d:'',o:['On the device only','Also synced to the family database so you can listen'],s:0},
+{id:'Q7',t:'Headphones',d:'Live guide tones leak into the mic without them.',o:['After-the-take feedback works without headphones; live modes ask for them','Always require headphones'],s:0},
+{id:'R6',t:'Best take and first take',d:'Keep two slots on the device for a then-and-now.',o:['Yes','No'],s:0},
+{id:'Q8',t:'What should this tool never do?',d:'Suggestion: never reward loudness alone, never show a failing score, cap a session at a short time, never upload a recording unless a parent says so.',o:['Agree with the suggestion'],s:0,free:1},
+{id:'R7',t:'Link to My Curiosities later',d:'Singing as a room, objectives as topics, a recital as a capstone; the background tutor reads only numbers, never audio. Standalone for now, compatible data shape.',o:['Yes, keep the data shape compatible','No, keep it fully separate'],s:0},
+{id:'R8',t:'Teacher',d:'A short “this week” summary to bring to a lesson (objective, tries, best accuracy, one thing to try; no audio, no names).',o:['Later, park it','Yes, in the first build','No'],s:0},
+{id:'Q11',t:'First build',d:'One circle: hear the target note, sing, hear it back with the ideal line under it, one line of kind words, one hard-coded objective.',o:['That, with one hard-coded objective','Something bigger or smaller'],s:0,free:1},
+{id:'R9',t:'Testing',d:'Real test is her iPad. Headless tests only prove the detector on synthetic tones.',o:['I try it with her on the iPad and leave notes in ⚙️'],s:0}
+];
+var A={};try{A=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){A={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}}
+var root=document.getElementById('qs');
+function a(id){return A[id]||(A[id]={c:[],x:'',n:false})}
+function done(id){var v=A[id];return v&&(v.n||v.c.length||v.x.trim())}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function render(){
+  root.innerHTML='';
+  Q.forEach(function(q,qi){
+    var v=a(q.id),card=el('div','card'+(done(q.id)?' done':''));
+    var h=el('div','t');h.appendChild(el('span','qn',q.id));h.appendChild(document.createTextNode(q.t));card.appendChild(h);
+    if(q.d)card.appendChild(el('div','d',q.d));
+    var box=el('div','opts');
+    q.o.forEach(function(o,i){
+      var b=el('button',(v.c.indexOf(o)>=0?'sel ':'')+(i===q.s?'sug':''),o);b.type='button';
+      b.onclick=function(){v.n=false;var k=v.c.indexOf(o);
+        if(q.multi){if(k>=0)v.c.splice(k,1);else v.c.push(o)}else v.c=(k>=0?[]:[o]);
+        save();render();};
+      box.appendChild(b);
+    });
+    var ns=el('button','ns'+(v.n?' sel':''),'Not sure yet');ns.type='button';
+    ns.onclick=function(){v.n=!v.n;if(v.n)v.c=[];save();render();};box.appendChild(ns);
+    card.appendChild(box);
+    var ta=el('textarea');ta.placeholder='Other, or in my own words';ta.value=v.x;
+    ta.oninput=function(){v.x=ta.value;save();upd()};
+    card.appendChild(ta);root.appendChild(card);
+  });
+  upd();
+}
+function upd(){var n=Q.filter(function(q){return done(q.id)}).length;document.getElementById('cnt').textContent=n+' / '+Q.length}
+function text(){
+  var L=['Answers to Athena\'s Sing Along, convo v0.1 and v0.2 ('+new Date().toISOString().slice(0,10)+')',''];
+  Q.forEach(function(q){var v=a(q.id),p=[];
+    if(v.n)p.push('Not sure yet');
+    if(v.c.length)p.push(v.c.join('; '));
+    if(v.x.trim())p.push('Other: '+v.x.trim());
+    L.push(q.id+' ('+q.t+'): '+(p.length?p.join('. '):'(no answer)'));});
+  return L.join('\n');
+}
+document.getElementById('copy').onclick=function(){
+  var t=text(),out=document.getElementById('out'),btn=this;out.value=t;
+  function fallback(){out.style.display='block';out.select();out.setSelectionRange(0,t.length);window.scrollTo(0,0);btn.textContent='Select all and copy'}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){btn.textContent='✅ Copied. Paste in the chat';out.style.display='none'},fallback)}else fallback();
+};
+render();
+})();
+</script></body></html>

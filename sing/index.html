@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sing along with Athena</title>
-<link rel="stylesheet" href="css/style.css?v=0.2.5">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="stylesheet" href="css/style.css?v=0.2.6">
+<link rel="stylesheet" href="../css/theme.css?v=2.0.0">
+<link rel="icon" href="../img/app.svg">
+<link rel="apple-touch-icon" href="../img/app.png">
 </head>
 <body>
 <canvas id="stage" aria-label="Sing along picture"></canvas>
 
-<div id="title" class="title">🎤 Sing along with Athena</div>
+<a class="btn icon homeBtn" href="../index.html" aria-label="Home" title="Home"><svg class="ic" aria-hidden="true"><use href="../img/icons.svg#home"/></svg></a>
+<div id="title" class="title">Sing along with Athena</div>
 
 <div id="controls" class="controls">
   <button id="listen" class="btn big" type="button">▶ Listen</button>
@@ -20,7 +25,7 @@
 <div id="msg" class="msg" aria-live="polite" hidden></div>
 
 <button id="gear" class="gear" type="button" aria-label="Settings">
-  <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#2f2d3d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="24" r="7"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.3 4.3M33.8 33.8l4.3 4.3M9.9 38.1l4.3-4.3M33.8 14.2l4.3-4.3"/></g></svg>
+  <svg class="ic" aria-hidden="true"><use href="../img/icons.svg#gear"/></svg>
 </button>
 
 <aside id="drawer" class="drawer" aria-hidden="true" hidden>
@@ -74,7 +79,7 @@
       <p class="hint" id="verSource"></p>
       <ul id="verList" class="verList"></ul>
       <p class="hint">Version <span id="ver"></span></p>
-      <a class="btn wide" href="play along/index.html">🌧️ Athena's play along <small>falling notes, its own page</small></a>
+      <a class="btn wide" href="play along/index.html">🌧️ Falling notes <small>its own page</small></a>
       <a class="btn wide" href="archive/v0.1.14/index.html">🗂️ The first version <small>kept, and it still works</small></a>
     </div>
   </section>
@@ -89,13 +94,13 @@
   </section>
 </aside>
 
-<script src="js/pitch.js?v=0.2.5"></script>
-<script src="js/analysis.js?v=0.2.5"></script>
-<script src="js/songs.js?v=0.2.5"></script>
-<script src="js/store.js?v=0.2.5"></script>
-<script src="js/audio.js?v=0.2.5"></script>
-<script src="js/family.js?v=0.2.5"></script>
-<script src="js/versions.js?v=0.2.5"></script>
-<script src="js/app.js?v=0.2.5"></script>
+<script src="js/pitch.js?v=0.2.6"></script>
+<script src="js/analysis.js?v=0.2.6"></script>
+<script src="js/songs.js?v=0.2.6"></script>
+<script src="js/store.js?v=0.2.6"></script>
+<script src="js/audio.js?v=0.2.6"></script>
+<script src="js/family.js?v=0.2.6"></script>
+<script src="js/versions.js?v=0.2.6"></script>
+<script src="js/app.js?v=0.2.6"></script>
 </body>
 </html>

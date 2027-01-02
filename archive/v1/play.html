@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play along</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎼%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css?v=0.8.0">
+<link rel="stylesheet" href="css/companion.css?v=0.8.0">
+<link rel="stylesheet" href="css/pages.css?v=0.8.0">
+<link rel="stylesheet" href="css/play.css?v=0.8.0">
+<link rel="stylesheet" href="css/studio.css?v=0.8.0">
+</head>
+<body class="alongPage">
+<header class="bar">
+  <a class="btn icon" href="index.html" aria-label="Home" title="Home">🏠</a>
+  <h1>🎼 Play along</h1>
+  <button class="pill" id="pill" type="button">💾 this device</button>
+</header>
+<!-- The controls live here; keys.js moves them into the ⚙️ panel, or above the waterfall when "Show on the main screen" is on. -->
+<div class="alongTools" id="tools">
+  <div class="zoom" role="group" aria-label="How many keys are on screen">
+    <button class="btn" id="zNarrow" type="button" aria-label="Narrower: fewer keys on screen">− Narrower</button>
+    <span id="zLabel" class="zoomLabel" aria-live="polite">3½ octaves</span>
+    <button class="btn" id="zWide" type="button" aria-label="Wider: more keys on screen">+ Wider</button>
+  </div>
+  <label class="moveRow"><span>Move</span><input type="range" id="move" min="0" max="45" value="0" step="1" aria-label="Move the keys left or right"></label>
+  <label class="moveRow"><span>Beats</span><input type="range" id="beats" min="4" max="16" step="1" value="4" aria-label="Beats on the waterfall"><span id="beatsLabel" class="zoomLabel">4 beats</span></label>
+  <button class="btn" id="mic" type="button" aria-pressed="false">🎤 Show what the microphone hears</button>
+  <p class="hint" id="heard">Play a key on the piano and it lights up here.</p>
+</div>
+<main class="along">
+  <div id="toolsSlot"></div>
+  <canvas class="wf" id="wf" aria-hidden="true"></canvas>
+  <div class="kb" id="kb"><div class="kbInner" id="kbInner"></div></div>
+</main>
+<div class="studio" id="studio" hidden>
+<section class="stCard">
+  <div class="row">
+    <button id="st-rec" class="btn stBig rec" type="button">⏺ Record</button>
+    <button id="st-play" class="btn stBig" type="button">▶ Play back</button>
+    <button id="st-stop" class="btn" type="button">⏹ Stop</button>
+    <button id="st-undo" class="btn" type="button" disabled>↶ Undo</button>
+    <button id="st-close" class="btn" type="button">🎼 Back to the keys</button>
+  </div>
+  <div class="row"><label for="st-name">Name of this take</label><input id="st-name" type="text" maxlength="60" placeholder="Name your song" autocomplete="off"></div>
+  <div class="row">
+    <button id="st-check" class="btn" type="button" aria-pressed="false">🔵 Check notes</button>
+    <button id="st-nextMark" class="btn" type="button" hidden>Next blue note ⏭</button>
+  </div>
+  <p id="st-msg" class="msg" aria-live="polite"></p>
+  <p class="hint" id="st-count" aria-live="polite"></p>
+</section>
+
+<section class="stCard" id="st-view-wf" hidden>
+  <div class="wrap"><canvas id="st-wf" aria-label="Waterfall: notes falling onto a keyboard"></canvas></div>
+</section>
+
+<section class="stCard" id="st-view-roll">
+  <div class="scroll"><canvas id="st-roll" aria-label="Note grid: time across, pitch up"></canvas></div>
+</section>
+
+<section class="stCard" id="st-view-score">
+  <p class="hint">Score. Tap a note or a bar to choose it.</p>
+  <div class="scroll sheet"><canvas id="st-score" aria-label="Score sheet: the take on treble and bass staves"></canvas></div>
+</section>
+
+<section class="stCard">
+  <p class="hint">Bars (4 beats each). Tap one to choose it. For more than one, pick the last in the "to" list, or Shift + tap it.</p>
+  <div class="bars" id="st-bars"></div>
+  <div class="row" id="st-barTools" hidden>
+    <strong id="st-barName"></strong>
+    <label for="st-barTo">to</label><select id="st-barTo"></select>
+    <button id="st-barPlay" class="btn" type="button">▶ Play these</button>
+    <button id="st-barFrom" class="btn" type="button">▶ Play from here</button>
+    <button id="st-loop" class="btn" type="button" aria-pressed="false">🔁 Loop</button>
+    <button id="st-barRedo" class="btn rec" type="button">⏺ Play it again</button>
+    <button id="st-barUp" class="btn" type="button">▲ Higher</button>
+    <button id="st-barDown" class="btn" type="button">▼ Lower</button>
+    <button id="st-barRests" class="btn" type="button">✂ Delete rests</button>
+    <button id="st-barEmpty" class="btn" type="button">🧹 Remove notes</button>
+    <button id="st-barDel" class="btn" type="button">🗑 Delete bars</button>
+    <span class="row" id="st-abTools" hidden>
+      <button id="st-barA" class="btn" type="button">▶ A original</button>
+      <button id="st-barB" class="btn stBig" type="button">▶ B new</button>
+      <button id="st-barUse" class="btn stBig" type="button">✅ Use B</button>
+      <button id="st-barKeep" class="btn" type="button">✖ Keep A</button>
+    </span>
+  </div>
+</section>
+
+<section class="stCard">
+  <p class="msg" id="st-noteInfo">No note chosen.</p>
+  <div class="row" id="st-noteTools">
+    <button id="st-prev" class="btn" type="button">⏮ Previous note</button>
+    <button id="st-next" class="btn" type="button">Next note ⏭</button>
+    <button id="st-up" class="btn" type="button" disabled>▲ Higher</button>
+    <button id="st-down" class="btn" type="button" disabled>▼ Lower</button>
+    <button id="st-shorter" class="btn" type="button" disabled>◀ Shorter</button>
+    <button id="st-longer" class="btn" type="button" disabled>Longer ▶</button>
+    <button id="st-restAdd" class="btn stBig" type="button" disabled>➕ Insert rest in front</button>
+    <button id="st-restLess" class="btn" type="button" disabled>Rest −</button>
+    <button id="st-restMore" class="btn" type="button" disabled>Rest +</button>
+    <button id="st-restDel" class="btn" type="button" disabled>✂ Delete rest</button>
+    <button id="st-del" class="btn" type="button" disabled>🗑 Delete note</button>
+  </div>
+  <div class="row">
+    <button id="st-bake" class="btn stBig" type="button">✅ Bake the take</button>
+  </div>
+  <p class="hint">Tap a note to choose it. Drag it up or down for pitch, left or right for length (hold Shift to move it freely). Arrow keys: left and right go to the next note, up and down change pitch, Shift + left or right changes length. Tap empty space on the grid to add a note.</p>
+</section>
+</div>
+<div id="st-home" hidden>
+  <div id="st-setup">
+    <div class="row"><button id="st-connect" class="btn wide" type="button">🎹 Connect keyboard</button></div>
+    <p class="hint" id="st-dev">No keyboard yet. Use Chrome or Edge on a computer.</p>
+    <div class="row"><label for="st-out">Play back through</label><select id="st-out"></select></div>
+    <p class="hint" id="st-outHint"></p>
+    <div class="row" role="group" aria-label="What to show">
+      <span>Show</span>
+      <button id="st-show-wf" class="btn small" type="button" aria-pressed="false">🌊 Waterfall</button>
+      <button id="st-show-roll" class="btn small" type="button" aria-pressed="true">🎛️ Note grid</button>
+      <button id="st-show-score" class="btn small" type="button" aria-pressed="true">🎼 Score sheet</button>
+    </div>
+    <div class="row"><label for="st-bpm">Tempo</label><input id="st-bpm" type="number" min="30" max="300" value="100"><span class="hint">beats a minute</span></div>
+    <div class="row"><label for="st-grid">Snap to</label>
+      <select id="st-grid">
+        <option value="1">quarter notes</option>
+        <option value="0.5">eighth notes</option>
+        <option value="0.25" selected>sixteenth notes</option>
+        <option value="0">no snap</option>
+      </select>
+    </div>
+    <div class="row">
+    <button id="st-oUp" class="btn small" type="button">Octave up</button>
+    <button id="st-oDown" class="btn small" type="button">Octave down</button>
+    <button id="st-clear" class="btn small" type="button">Clear the take</button>
+    <button id="st-save" class="btn small" type="button">⬇ Download MIDI</button>
+    <button id="st-load" class="btn small" type="button">📂 Open a MIDI file</button>
+    <input id="st-file" class="fileIn" type="file" accept=".mid,.midi,audio/midi,audio/x-midi">
+    </div>
+  </div>
+</div>
+<script src="js/app.js?v=0.8.0"></script>
+<script src="js/family.js?v=0.8.0"></script>
+<script src="js/store.js?v=0.8.0"></script>
+<script src="js/notes.js?v=0.8.0"></script>
+<script src="js/chrome.js?v=0.8.0"></script>
+<script src="js/cues.js?v=0.8.0"></script>
+<script src="js/midiin.js?v=0.8.0"></script>
+<script src="js/listen.js?v=0.8.0"></script>
+<script src="sing/play%20along/js/smf.js?v=0.8.0"></script>
+<script src="sing/play%20along/js/smfwrite.js?v=0.8.0"></script>
+<script src="js/notecheck.js?v=0.8.0"></script>
+<script src="js/studio.js?v=0.8.0"></script>
+<script src="js/keys.js?v=0.8.0"></script>
+</body>
+</html>

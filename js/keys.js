@@ -215,6 +215,8 @@
     if (on && micOn) toggleMic();
     document.body.classList.toggle('studioOn', on);
     window.Studio.show(on);
+    var title = document.querySelector('.bar h1');                // the header names the one that is open
+    title.textContent = on ? 'Studio' : 'Play along'; title.prepend(Chrome.icon(on ? 'studio' : 'play'));
     PC.store.set('studioOn', on);
     if (studioBtn) studioBtn.textContent = on ? '🎼 Back to the keys' : '🎹 Open the studio';
     if (!on) layout();
@@ -269,8 +271,14 @@
     paintBeats();
     mic.addEventListener('click', toggleMic);
     $('st-close').addEventListener('click', function () { studio(false); });
-    if (location.hash === '#studio' || PC.store.get('studioOn', false)) studio(true);
-    window.addEventListener('hashchange', function () { if (location.hash === '#studio') studio(true); });
+    // Links can ask for one of the two: #keys or #studio. With neither, whatever was open last time. The hash is then
+    // cleared, so the same link works again later.
+    function fromHash() {
+      var want = location.hash; if (want !== '#keys' && want !== '#studio') return false;
+      history.replaceState(null, '', location.pathname + location.search); Chrome.open(false); studio(want === '#studio'); return true;
+    }
+    if (!fromHash() && PC.store.get('studioOn', false)) studio(true);
+    window.addEventListener('hashchange', fromHash);
     PC.on('pitch', function (o) { if (micOn && Listen.source !== 'midi' && o && o.midi != null) hearNote(o.midi); });
     PC.on('midinote', function (m) { if (micOn) hearNote(m); });          // MIDI: every key of a chord lights up
     PC.on('setting', function (key) {

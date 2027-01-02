@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var Take = window.Take;                                        // js/take.js: a sung run as notes over time
   var FALL, COUNT_BEATS = 4, HOLD = 0.15, FREE_MAX = 90;         // FALL: 4 beats, so the rain slows and speeds with the tempo; FREE_MAX: a free play stops after this
-  var P = window.PlayAlong = { version: '0.1.29', build: '2026-12-30-2', tint: '#f9fcff', errors: [] };
+  var P = window.PlayAlong = { version: '0.1.30', build: '2027-01-02-1', tint: '#d3ecff', errors: [] };
   var KEY = 'playalong_settings';
   var S = { song: 0, vol: 70, guide: false, showErr: false, bpm: 100, sens: 5, midi: false, chords: true, freeMax: 300, delay: 0, midiDevice: '', style: 'rain', lyrics: false, duet: false, watchSound: true };
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
@@ -138,9 +138,9 @@
   var KEY_Y = 52, KEY_H = 50, KEY_HB = 30;
   function drawKeyboard(hy, lit) {
     var y = hy + KEY_Y, u = uW(), m0 = Math.floor(vLo) - 1, m1 = Math.ceil(vLo + vSpan) + 1, m;
-    c.lineWidth = 2.5; c.strokeStyle = '#2f2d3d';
+    c.lineWidth = 2.5; c.strokeStyle = '#25305e';
     for (m = m0; m <= m1; m++) { if (isBlack(m)) continue; var x = xOf(m) - u / 2; c.fillStyle = lit[m] || '#fffdf7'; c.fillRect(x, y, u, KEY_H); c.strokeRect(x, y, u, KEY_H); }
-    for (m = m0; m <= m1; m++) { if (!isBlack(m)) continue; var bw = u * 0.6, bx = xOf(m) - bw / 2; c.fillStyle = lit[m] || '#2f2d3d'; c.fillRect(bx, y, bw, KEY_HB); c.strokeRect(bx, y, bw, KEY_HB); }
+    for (m = m0; m <= m1; m++) { if (!isBlack(m)) continue; var bw = u * 0.6, bx = xOf(m) - bw / 2; c.fillStyle = lit[m] || '#25305e'; c.fillRect(bx, y, bw, KEY_HB); c.strokeRect(bx, y, bw, KEY_HB); }
   }
 
   var SOLFA = ['Do', 'Di', 'Re', 'Ri', 'Mi', 'Fa', 'Fi', 'Sol', 'Si', 'La', 'Li', 'Ti'];
@@ -193,27 +193,27 @@
     if (style === 'orbit') {
       var cx = W / 2, cy = H * 0.4, R = Math.min(W, H) * 0.26;
       function at(tt, m) { var a = -Math.PI / 2 + 2 * Math.PI * (((tt % loop) + loop) % loop) / loop, rr = R * (0.7 + 0.6 * (m - lo) / Math.max(1, hi - lo)); return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; }
-      c.strokeStyle = 'rgba(47,45,61,0.18)'; c.lineWidth = 10; c.beginPath(); c.arc(cx, cy, R, 0, 6.3); c.stroke();
-      notes.forEach(function (n, k) { var p = at(n.start, n.midi); c.beginPath(); c.arc(p[0], p[1], 15, 0, 6.3); c.fillStyle = BAND[k % BAND.length]; c.strokeStyle = '#2f2d3d'; c.lineWidth = 3; c.fill(); c.stroke(); });
-      sungNow().forEach(function (h) { var p = at(h.start, h.midi); c.beginPath(); c.arc(p[0], p[1], 6, 0, 6.3); c.fillStyle = 'rgba(47,45,61,0.75)'; c.fill(); });
+      c.strokeStyle = 'rgba(37,48,94,0.18)'; c.lineWidth = 10; c.beginPath(); c.arc(cx, cy, R, 0, 6.3); c.stroke();
+      notes.forEach(function (n, k) { var p = at(n.start, n.midi); c.beginPath(); c.arc(p[0], p[1], 15, 0, 6.3); c.fillStyle = BAND[k % BAND.length]; c.strokeStyle = '#25305e'; c.lineWidth = 3; c.fill(); c.stroke(); });
+      sungNow().forEach(function (h) { var p = at(h.start, h.midi); c.beginPath(); c.arc(p[0], p[1], 6, 0, 6.3); c.fillStyle = 'rgba(37,48,94,0.75)'; c.fill(); });
       var q = at(t, heardMidi != null ? heardMidi : (lo + hi) / 2);   // the dot travels round with the time; its height is her pitch now
-      c.beginPath(); c.arc(q[0], q[1], 13, 0, 6.3); c.fillStyle = '#ff7f6b'; c.strokeStyle = '#2f2d3d'; c.lineWidth = 3; c.fill(); c.stroke();
+      c.beginPath(); c.arc(q[0], q[1], 13, 0, 6.3); c.fillStyle = '#ff7f6b'; c.strokeStyle = '#25305e'; c.lineWidth = 3; c.fill(); c.stroke();
     } else if (style === 'ribbon') {
       var x0 = W * 0.28, pxs = W * 0.4;
       function X2(tt) { return x0 + (tt - t) * pxs; }
       function Y2(m) { return TOPPAD + 40 + (1 - (m - lo) / Math.max(1, hi - lo)) * (hy2 - TOPPAD - 80); }
       function seg(a, b, m, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(X2(a), Y2(m)); c.lineTo(X2(b), Y2(m)); c.stroke(); }
-      notes.forEach(function (n, k) { if (X2(n.end) < 0 || X2(n.start) > W) return; seg(n.start, n.end, n.midi, 26, '#2f2d3d'); seg(n.start, n.end, n.midi, 20, BAND[k % BAND.length]); });
-      sungNow().forEach(function (h) { if (X2(h.end) < 0 || X2(h.start) > W) return; seg(h.start, h.end, h.midi, 9, 'rgba(47,45,61,0.8)'); });
-      c.strokeStyle = '#2f2d3d'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, TOPPAD + 20); c.lineTo(x0, hy2 + 10); c.stroke();
+      notes.forEach(function (n, k) { if (X2(n.end) < 0 || X2(n.start) > W) return; seg(n.start, n.end, n.midi, 26, '#25305e'); seg(n.start, n.end, n.midi, 20, BAND[k % BAND.length]); });
+      sungNow().forEach(function (h) { if (X2(h.end) < 0 || X2(h.start) > W) return; seg(h.start, h.end, h.midi, 9, 'rgba(37,48,94,0.8)'); });
+      c.strokeStyle = '#25305e'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, TOPPAD + 20); c.lineTo(x0, hy2 + 10); c.stroke();
     } else if (style === 'bloom') {
       var by = H * 0.45, bx = function (m) { return 30 + (m - lo) / Math.max(1, hi - lo) * (W - 60); };
       notes.forEach(function (n, k) {
         var age = t - n.start, x = bx(n.midi);
-        c.beginPath(); c.arc(x, by, 14, 0, 6.3); c.strokeStyle = 'rgba(47,45,61,0.25)'; c.lineWidth = 3; c.stroke();
+        c.beginPath(); c.arc(x, by, 14, 0, 6.3); c.strokeStyle = 'rgba(37,48,94,0.25)'; c.lineWidth = 3; c.stroke();
         if (age >= 0 && age <= 1.5) { c.globalAlpha = 1 - age / 1.5; c.beginPath(); c.arc(x, by, 14 + age * 110, 0, 6.3); c.fillStyle = BAND[k % BAND.length]; c.fill(); c.globalAlpha = 1; }
       });
-      sungNow().forEach(function (h) { var age = t - h.start; if (age < 0 || age > 1.5) return; c.globalAlpha = 1 - age / 1.5; c.beginPath(); c.arc(bx(h.midi), by + 90, 12 + age * 80, 0, 6.3); c.fillStyle = 'rgba(47,45,61,0.8)'; c.fill(); c.globalAlpha = 1; });
+      sungNow().forEach(function (h) { var age = t - h.start; if (age < 0 || age > 1.5) return; c.globalAlpha = 1 - age / 1.5; c.beginPath(); c.arc(bx(h.midi), by + 90, 12 + age * 80, 0, 6.3); c.fillStyle = 'rgba(37,48,94,0.8)'; c.fill(); c.globalAlpha = 1; });
     }
     // the words, when lyrics are on: the one being sung is larger
     if (S.lyrics && wordsNow && (mode === 'watch' || mode === 'take')) {
@@ -223,7 +223,7 @@
       for (i = from; i <= to; i++) {
         var isNow = i === cur, px = xs + (i - cur) * step;
         c.font = (isNow ? '800 30px' : '600 20px') + ' "Quicksand", system-ui, sans-serif';
-        c.fillStyle = isNow ? '#2f2d3d' : 'rgba(47,45,61,0.45)';
+        c.fillStyle = isNow ? '#25305e' : 'rgba(37,48,94,0.45)';
         c.fillText(wordsNow[i], px, TOPPAD + 24);
       }
       c.textAlign = 'left';
@@ -236,7 +236,7 @@
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     if ((mode === 'watch' || mode === 'take') && S.style !== 'rain') { drawWatch(S.style); return; }
     // lanes, one per semitone in view
-    c.strokeStyle = 'rgba(47,45,61,0.10)'; c.lineWidth = 1;
+    c.strokeStyle = 'rgba(37,48,94,0.10)'; c.lineWidth = 1;
     for (var m = Math.floor(vLo); m <= vLo + vSpan; m++) { c.beginPath(); c.moveTo(xOf(m), 0); c.lineTo(xOf(m), H); c.stroke(); }
     var pp = pps(), hy = hitY();
     // the tune's notes, falling (not in free play, which shows only the piano)
@@ -246,23 +246,23 @@
       var fl = Math.max(0.05, Math.min(1, (bot - TOPPAD) / 60)), cx0 = xOf(n.midi);   // flips in as it enters from the top
       c.save(); c.translate(cx0, 0); c.scale(fl, 1); c.translate(-cx0, 0);
       c.fillStyle = n.state ? COLOUR[n.state] : BAND[k % BAND.length];
-      c.strokeStyle = '#2f2d3d'; c.lineWidth = 3.5;
+      c.strokeStyle = '#25305e'; c.lineWidth = 3.5;
       c.beginPath(); c.roundRect ? c.roundRect(xOf(n.midi) - wOf(n.midi) / 2, top, wOf(n.midi), Math.max(10, bot - top), 14) : c.rect(xOf(n.midi) - wOf(n.midi) / 2, top, wOf(n.midi), bot - top); c.fill(); c.stroke();
-      c.fillStyle = '#2f2d3d'; c.font = '700 15px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(solfa(n.midi), xOf(n.midi), Math.max(top, 0) + 20); c.textAlign = 'left';
+      c.fillStyle = '#25305e'; c.font = '700 15px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(solfa(n.midi), xOf(n.midi), Math.max(top, 0) + 20); c.textAlign = 'left';
       c.restore();
     });
     // free play is a reverse waterfall: each note starts at the hit line and rises, growing while it sounds
     if (mode === 'free') heard.concat(liveOpen()).forEach(function (h) {
       var top = hy - (t - h.start) * pp, bot = Math.min(hy, hy - (t - h.end) * pp);
       if (bot < TOPPAD || top > hy) return;
-      c.fillStyle = 'rgba(255,127,107,0.75)'; c.strokeStyle = '#2f2d3d'; c.lineWidth = 2.5;
+      c.fillStyle = 'rgba(255,127,107,0.75)'; c.strokeStyle = '#25305e'; c.lineWidth = 2.5;
       c.beginPath(); c.roundRect ? c.roundRect(xOf(h.midi) - wOf(h.midi) / 2, Math.max(top, TOPPAD), wOf(h.midi), Math.max(8, bot - Math.max(top, TOPPAD)), 10) : c.rect(xOf(h.midi) - wOf(h.midi) / 2, top, wOf(h.midi), bot - top); c.fill(); c.stroke();
     });
     // the cascade follows the mic in a sing run: what it hears falls as dark bars, growing while the sound lasts
     if (mode === 'sing' || mode === 'take') sungNow().forEach(function (h) {
       var top = hy - (h.end - t) * pp, bot = hy - (h.start - t) * pp;
       if (bot < TOPPAD || top > H) return;
-      c.fillStyle = 'rgba(47,45,61,0.55)'; c.strokeStyle = '#2f2d3d'; c.lineWidth = 2.5;
+      c.fillStyle = 'rgba(37,48,94,0.55)'; c.strokeStyle = '#25305e'; c.lineWidth = 2.5;
       c.beginPath(); c.roundRect ? c.roundRect(xOf(h.midi) - wOf(h.midi) / 2, top, wOf(h.midi), Math.max(8, bot - top), 10) : c.rect(xOf(h.midi) - wOf(h.midi) / 2, top, wOf(h.midi), bot - top); c.fill(); c.stroke();
     });
     if (takeOut) {
@@ -274,14 +274,14 @@
           var top2 = hy - (takeOut.t - h.start) * pp, bot2 = Math.min(hy, hy - (takeOut.t - h.end) * pp);
           top2 = hy + (top2 - hy) * kk; bot2 = hy + (bot2 - hy) * kk;
           if (bot2 < TOPPAD || top2 > hy) return;
-          c.fillStyle = 'rgba(255,127,107,0.75)'; c.strokeStyle = '#2f2d3d'; c.lineWidth = 2.5;
+          c.fillStyle = 'rgba(255,127,107,0.75)'; c.strokeStyle = '#25305e'; c.lineWidth = 2.5;
           c.beginPath(); c.roundRect ? c.roundRect(xOf(h.midi) - wOf(h.midi) / 2, top2, wOf(h.midi), Math.max(4, bot2 - top2), 10) : c.rect(xOf(h.midi) - wOf(h.midi) / 2, top2, wOf(h.midi), bot2 - top2); c.fill(); c.stroke();
         });
         c.globalAlpha = 1;
       }
     }
     // the hit line
-    c.strokeStyle = '#2f2d3d'; c.lineWidth = 5; c.beginPath(); c.moveTo(20, hy); c.lineTo(W - 20, hy); c.stroke();
+    c.strokeStyle = '#25305e'; c.lineWidth = 5; c.beginPath(); c.moveTo(20, hy); c.lineTo(W - 20, hy); c.stroke();
     // the voice now, as a dot on the line
     var lit = {};
     notes.forEach(function (n) { if (mode !== 'free' && t >= n.start && t <= n.end) lit[Math.round(n.midi)] = '#ffe08a'; });
@@ -289,14 +289,14 @@
     drawKeyboard(hy, lit);
     if (mode === 'sing' && phase === 'play') glow.forEach(function (g) {
       var gx = xOf(g.midi), black = isBlack(g.midi);
-      c.fillStyle = black ? '#fffdf7' : '#2f2d3d'; c.font = '800 22px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center';
+      c.fillStyle = black ? '#fffdf7' : '#25305e'; c.font = '800 22px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center';
       c.fillText(NOTE_NAMES[((g.midi % 12) + 12) % 12], gx, hy + KEY_Y + (black ? KEY_HB - 8 : KEY_H - 14)); c.textAlign = 'left';
     });
     sparks.forEach(function (sp) { c.globalAlpha = Math.max(0, sp.life / 0.7); c.beginPath(); c.arc(sp.x, sp.y, 5, 0, 6.3); c.fillStyle = sp.colour; c.fill(); });
     c.globalAlpha = 1;
     // replay: her pitch as she sang it, drawn up to now (every note of a chord)
     if (mode === 'replay' && phase === 'play' && lastRun) {
-      c.fillStyle = '#2f2d3d';
+      c.fillStyle = '#25305e';
       lastRun.track.forEach(function (q) {
         if (q.t > t || !q.ms) return;
         var y = hy - (q.t - t) * pp;
@@ -307,7 +307,7 @@
     texts = texts.filter(function (w) { return w.age < 1; });
     texts.forEach(function (w) { w.age += 1 / 60; c.globalAlpha = Math.max(0, 1 - w.age); c.fillStyle = COLOUR[w.kind]; c.font = '800 22px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(w.txt, xOf(w.midi), hy - 26 - w.age * 40); c.textAlign = 'left'; c.globalAlpha = 1; });
     // the count before the rain
-    if (phase === 'count' && countLeft > 0) { c.beginPath(); c.arc(W / 2, H * 0.4, 70, 0, 6.3); c.fillStyle = '#ffe08a'; c.fill(); c.strokeStyle = '#2f2d3d'; c.lineWidth = 3.5; c.stroke(); c.fillStyle = '#2f2d3d'; c.font = '700 72px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(countLeft), W / 2, H * 0.4 + 4); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+    if (phase === 'count' && countLeft > 0) { c.beginPath(); c.arc(W / 2, H * 0.4, 70, 0, 6.3); c.fillStyle = '#ffe08a'; c.fill(); c.strokeStyle = '#25305e'; c.lineWidth = 3.5; c.stroke(); c.fillStyle = '#25305e'; c.font = '700 72px "Quicksand", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(countLeft), W / 2, H * 0.4 + 4); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
   }
 
   function takeReady() { return !!lastRun && lastRun.tune === S.song; }
@@ -390,7 +390,7 @@
     var due = notes.filter(function (n) { return t >= n.start - 0.05 && t <= n.end + 0.05; });
     glow = ps.map(function (m) {
       var ok = due.some(function (n) { return inTune(m, n.midi, 50); }), near = due.some(function (n) { return inTune(m, n.midi, 150); });
-      return { midi: m, colour: ok ? '#3aa86a' : near ? '#e8a33d' : '#2f2d3d' };
+      return { midi: m, colour: ok ? '#3aa86a' : near ? '#e8a33d' : '#25305e' };
     });
     notes.forEach(function (n) {
       if (n.state) return;

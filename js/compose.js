@@ -95,13 +95,13 @@
     w = Math.min(w, 30000);
     if (!rulerCv) return;
     [rulerCv].concat(canvases).forEach(function (cv) { if (cv.width !== w) cv.width = w; });
-    var g = rulerCv.getContext('2d'); g.clearRect(0, 0, w, RULER); g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, RULER); g.fillStyle = '#2f2d3d'; g.font = '700 11px sans-serif';
+    var g = rulerCv.getContext('2d'); g.clearRect(0, 0, w, RULER); g.fillStyle = '#e3f2ff'; g.fillRect(0, 0, w, RULER); g.fillStyle = '#25305e'; g.font = '700 11px sans-serif';
     var step = px >= 60 ? 1 : px >= 25 ? 5 : 10;
     for (var s = 0; s * px < w; s += step) { g.fillRect(s * px, 12, 1, 10); g.fillText(PC.fmt(s), s * px + 3, 10); }
     layers().forEach(function (L, li) {
       var cv = canvases[li], c = cv.getContext('2d'); c.clearRect(0, 0, w, LH);
-      c.fillStyle = li % 2 ? '#fffaf0' : '#fff'; c.fillRect(0, 0, w, LH);
-      c.fillStyle = 'rgba(47,45,61,.08)'; for (var t = 0; t * px < w; t += (px >= 25 ? 1 : 5)) c.fillRect(t * px, 0, 1, LH);
+      c.fillStyle = li % 2 ? '#f4f9ff' : '#fff'; c.fillRect(0, 0, w, LH);
+      c.fillStyle = 'rgba(37,48,94,.08)'; for (var t = 0; t * px < w; t += (px >= 25 ? 1 : 5)) c.fillRect(t * px, 0, 1, LH);
       L.clips.forEach(function (clip) { drawClip(c, clip, li, L.mute); });
     });
     $('playhead').style.height = (Y0 + 4 * (LH + GAP)) + 'px'; $('lanes').style.width = w + 'px';
@@ -111,19 +111,19 @@
   function drawClip(c, clip, li, muted) {
     var d = rendered(clip), x = clip.start * px, wd = Math.max(8, clipDur(clip) * px), sel = clip.id === selId;
     c.globalAlpha = muted ? 0.45 : 1; c.fillStyle = d ? LAYER_COL[li] : '#ffd6d0';
-    rr(c, x, 4, wd, LH - 8, 10); c.fill(); c.lineWidth = sel ? 4 : 2.5; c.strokeStyle = sel ? '#b3261e' : '#2f2d3d'; c.stroke();
+    rr(c, x, 4, wd, LH - 8, 10); c.fill(); c.lineWidth = sel ? 4 : 2.5; c.strokeStyle = sel ? '#e0483a' : 'rgba(37,48,94,.28)'; c.stroke();
     if (d) {                                              // the shape of the sound
-      c.fillStyle = 'rgba(47,45,61,.65)'; var per = Math.max(1, Math.floor(d.length / wd)), mid = LH / 2, stride = Math.max(1, Math.floor(per / 48));
+      c.fillStyle = 'rgba(37,48,94,.65)'; var per = Math.max(1, Math.floor(d.length / wd)), mid = LH / 2, stride = Math.max(1, Math.floor(per / 48));
       for (var i = 0; i < wd - 4; i += 2) {
         var m = 0, a = Math.floor(i * d.length / wd), b = Math.min(d.length, a + per);
         for (var k = a; k < b; k += stride) { var v = Math.abs(d[k]); if (v > m) m = v; }
         var hh = Math.min(LH / 2 - 10, m * (LH - 28)); c.fillRect(x + 2 + i, mid - hh, 1.6, Math.max(1, hh * 2));
       }
     }
-    c.fillStyle = '#2f2d3d'; c.font = '700 12px sans-serif';
+    c.fillStyle = '#25305e'; c.font = '700 12px sans-serif';
     var tag = clip.take_name || 'take'; if (clip.repeat > 1) tag += ' ×' + clip.repeat; if (clip.extend) tag += ' +' + clip.extend + 's'; if (clip.rate !== 1) tag += ' ' + clip.rate + '×'; if (clip.reverse) tag += ' ⇄';
     c.fillText(tag, x + 8, 17);
-    c.fillStyle = 'rgba(47,45,61,.35)'; c.fillRect(x, 8, 5, LH - 16); c.fillRect(x + wd - 5, 8, 5, LH - 16);   // snip handles
+    c.fillStyle = 'rgba(37,48,94,.35)'; c.fillRect(x, 8, 5, LH - 16); c.fillRect(x + wd - 5, 8, 5, LH - 16);   // snip handles
     c.globalAlpha = 1;
   }
   function rr(c, x, y, w, hgt, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + hgt, r); c.arcTo(x + w, y + hgt, x, y + hgt, r); c.arcTo(x, y + hgt, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

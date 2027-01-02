@@ -3,16 +3,27 @@
 (function () {
   'use strict';
   var h = PC.h, drawer, gear, panelState = PC.store.get('panels', {});
+  // Every page, in the order and groups that Home and the ⚙️ panel show. Add a page here and both have it.
+  // icon: a drawing in img/icons.svg · tint: the colour behind it on Home
+  var GROUPS = [{ id: 'make', label: 'Play and make' }, { id: 'sing', label: 'Sing' }, { id: 'keep', label: 'Listen and keep' }];
   var PAGES = [
-    { id: 'home', href: 'index.html', icon: '🏠', label: 'Home' },
-    { id: 'record', href: 'record.html', icon: '🎹', label: 'Record' },
-    { id: 'player', href: 'player.html', icon: '🎧', label: 'Listen' },
-    { id: 'library', href: 'library.html', icon: '📚', label: 'Library' },
-    { id: 'browse', href: 'browse.html', icon: '🗂️', label: 'Browse' },
-    { id: 'compose', href: 'compose.html', icon: '🎛️', label: 'Compose' },
-    { id: 'play', href: 'play.html', icon: '🎼', label: 'Play along' },
-    { id: 'sing', href: 'sing/index.html', icon: '🎤', label: 'Sing along' }
+    { id: 'home', href: 'index.html', icon: 'home', label: 'Home' },
+    { id: 'record', href: 'record.html', icon: 'record', label: 'Record', sub: 'Play, and it listens' },
+    { id: 'play', group: 'make', href: 'play.html#keys', icon: 'play', label: 'Play along', sub: 'Keys to play with', tint: 'var(--peach)' },
+    { id: 'studio', group: 'make', href: 'play.html#studio', icon: 'studio', label: 'Studio', sub: 'See and change the notes', tint: 'var(--sun)' },
+    { id: 'compose', group: 'make', href: 'compose.html', icon: 'compose', label: 'Compose', sub: 'Mix takes in four layers', tint: 'var(--lilac)' },
+    { id: 'sing', group: 'sing', href: 'sing/index.html', icon: 'sing', label: 'Sing along', sub: 'Follow the bars', tint: 'var(--sky)' },
+    { id: 'rain', group: 'sing', href: 'sing/play%20along/index.html', icon: 'rain', label: 'Falling notes', sub: 'Sing or play as they land', tint: 'var(--mint)' },
+    { id: 'practice', group: 'sing', href: 'sing/practice.html', icon: 'practice', label: 'Practise a song', sub: 'From a MIDI file', tint: 'var(--sun)' },
+    { id: 'player', group: 'keep', href: 'player.html', icon: 'listen', label: 'Listen', sub: 'Albums, artists, playlists', tint: 'var(--mint)' },
+    { id: 'library', group: 'keep', href: 'library.html', icon: 'library', label: 'Library', sub: 'Names, stars, notes', tint: 'var(--sage)' },
+    { id: 'browse', group: 'keep', href: 'browse.html', icon: 'browse', label: 'Browse', sub: 'Best first, and the bin', tint: 'var(--coral)' }
   ];
+  function icon(name) {                                 // an <svg> that draws one symbol of img/icons.svg
+    var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+    s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true');
+    u.setAttribute('href', 'img/icons.svg#' + name); s.appendChild(u); return s;
+  }
 
   function panel(id, icon, title, body, open) {
     var isOpen = id in panelState ? panelState[id] : open;
@@ -157,14 +168,18 @@
   }
 
   function init(cfg) {
-    gear = h('button', { 'class': 'gear', id: 'gear', type: 'button', 'aria-label': 'Settings', 'aria-expanded': 'false', 'aria-controls': 'drawer', text: '⚙️' });
+    gear = h('button', { 'class': 'gear', id: 'gear', type: 'button', 'aria-label': 'Settings', 'aria-expanded': 'false', 'aria-controls': 'drawer' }, [icon('gear')]);
     drawer = h('aside', { 'class': 'drawer', id: 'drawer', 'aria-hidden': 'true' });
     var close = h('button', { 'class': 'btn icon', type: 'button', 'aria-label': 'Close', text: '✖' });
     drawer.appendChild(h('div', { 'class': 'drawerHead' }, [h('span', { 'class': 'drawerTitle', text: 'Settings' }), close]));
     if (cfg.desc) drawer.appendChild(h('p', { 'class': 'hint', text: cfg.desc }));
     (cfg.sections || []).forEach(function (s) { drawer.appendChild(panel(s.id, s.icon, s.title, s.build(), !!s.open)); });
-    var links = PAGES.filter(function (p) { return p.id !== cfg.page; }).map(function (p) {
-      return h('a', { 'class': 'btn wide', href: p.href, text: p.icon + ' ' + p.label });
+    var here = function (p) { return p.id !== cfg.page; };
+    var link = function (p) { return h('a', { 'class': 'btn wide', href: p.href }, [icon(p.icon), p.label]); };
+    var links = PAGES.filter(function (p) { return !p.group && here(p); }).map(link);
+    GROUPS.forEach(function (g) {
+      links.push(h('h3', { 'class': 'pageGroup', text: g.label }));
+      PAGES.filter(function (p) { return p.group === g.id && here(p); }).forEach(function (p) { links.push(link(p)); });
     });
     drawer.appendChild(panel('pages', '🧭', 'Pages', links, false));
     drawer.appendChild(panel('family', '☁️', 'Family database', familyBlock(), false));
@@ -188,5 +203,5 @@
     Notes.setContext({ page: location.pathname.split('/').pop() || 'index.html' });
     if (cfg.page !== 'home') PC.store.set('lastPage', cfg.page);
   }
-  window.Chrome = { init: init, seg: seg, check: check, range: range, text: text, panel: panel, open: open, PAGES: PAGES };
+  window.Chrome = { init: init, seg: seg, check: check, range: range, text: text, panel: panel, open: open, icon: icon, PAGES: PAGES, GROUPS: GROUPS };
 })();

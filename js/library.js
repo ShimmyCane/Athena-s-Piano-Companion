@@ -18,7 +18,7 @@
     var play = h('button', { 'class': 'play', type: 'button', 'aria-label': 'Play ' + t.name, text: '▶' });
     play.addEventListener('click', async function () {
       if (playingId === t.id) { PC.stopPlayback(); return; }
-      try { var blob = await Store.blobFor(t); playingId = t.id; paintPlay(); PC.playBlob(blob); Notes.setContext({ item: t.id, label: t.name }); }
+      try { var blob = await Store.blobFor(t); PC.playBlob(blob); playingId = t.id; paintPlay(); Notes.setContext({ item: t.id, label: t.name }); }
       catch (e) { PC.err('Could not play ' + t.name, e); }
     });
     play.dataset.id = t.id;

@@ -17,7 +17,7 @@
   function dayName(t) { return new Date(PC.sessionOf(t).slice(2) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); }
   async function play(t, btn) {
     if (playingId === t.id) { PC.stopPlayback(); return; }
-    try { var blob = await Store.blobFor(t); playingId = t.id; paintPlay(); PC.playBlob(blob); Notes.setContext({ item: t.id, label: t.name + ' (' + t.player + ')' }); }
+    try { var blob = await Store.blobFor(t); PC.playBlob(blob); playingId = t.id; paintPlay(); Notes.setContext({ item: t.id, label: t.name + ' (' + t.player + ')' }); }
     catch (e) { PC.err('Could not play ' + t.name, e); }
   }
   function paintPlay() { document.querySelectorAll('.brow .play').forEach(function (b) { var on = b.dataset.id === playingId; b.classList.toggle('on', on); b.textContent = on ? '■' : '▶'; }); }

@@ -20,9 +20,9 @@
       if (Strip.locked && Strip.locked()) return;             // never while a take is being recorded
       if (playingId === t.id) { PC.stopPlayback(); playingId = null; mark(); return; }
       try {
-        var blob = await Store.blobFor(t); playingId = t.id; mark();
+        var blob = await Store.blobFor(t);
+        PC.playBlob(blob); playingId = t.id; mark();           // after playBlob: it first emits 'playing' off, which clears playingId
         Notes.setContext({ item: t.id, label: t.name + ' (' + t.player + ')' });
-        PC.playBlob(blob);
       } catch (e) { PC.err('Could not play ' + t.name, e); playingId = null; mark(); }
     },
     refresh: async function () {

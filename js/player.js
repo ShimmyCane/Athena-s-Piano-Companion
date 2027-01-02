@@ -81,10 +81,13 @@
     });
   }
   async function move(i, d) {
-    var order = items.filter(function (x) { return x.playlist_id === view.key; }).sort(function (a, b) { return a.position - b.position; });
+    // i counts the takes on screen only (a take in the bin is hidden), so move among those and swap their places
+    var order = items.filter(function (x) { return x.playlist_id === view.key; }).sort(function (a, b) { return a.position - b.position; })
+      .filter(function (x) { return takes.some(function (t) { return t.id === x.take_id; }); });
     var j = i + d; if (j < 0 || j >= order.length) return;
-    var t = order[i]; order[i] = order[j]; order[j] = t;
-    for (var k = 0; k < order.length; k++) { order[k].position = k; await Store.save('items', order[k]); }
+    var a = order[i], b = order[j], pos = a.position;
+    a.position = b.position; b.position = pos;
+    await Store.save('items', a); await Store.save('items', b);
     await load();
   }
   async function removeItem(takeId) {
